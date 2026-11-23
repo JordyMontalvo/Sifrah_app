@@ -199,7 +199,7 @@
                     class="notification is-warning is-light promotions-locked"
                   >
                     <strong>Promoción bloqueada:</strong> afíliate este mes o
-                    alcanza 160 puntos de reconsumo. Proyección actual:
+                    alcanza {{ promotionRequiredPointsMin }} puntos de reconsumo. Proyección actual:
                     <strong>{{ promotionProjectedPoints }} pts</strong> (faltan {{ pointsToNextPromotionBlock }} pts para tu 1er cupo).
                   </div>
                   <div
@@ -261,6 +261,12 @@
                         :class="{ 'stock-badge--locked': maxQtyForProduct(product) <= 0 }"
                       >
                         Disponibles: {{ maxQtyForProduct(product) }}
+                      </div>
+                      <div
+                        v-if="isPromotionProduct(product) && promotionBlocksForProduct(product) <= 0"
+                        class="promotion-requirement"
+                      >
+                        Se habilita con {{ promotionRequiredFor(product) }} pts de reconsumo
                       </div>
                       
                       <div class="product-image-container">
@@ -700,10 +706,17 @@ export default {
       return (Number(this.current_points) || 0) + this.promotionCartPoints;
     },
 
+    // Puntaje de reconsumo más bajo entre las promociones visibles (para el aviso general)
+    promotionRequiredPointsMin() {
+      const reqs = (this.products || [])
+        .filter((p) => this.isPromotionProduct(p))
+        .map((p) => this.promotionRequiredFor(p));
+      return reqs.length ? Math.min(...reqs) : Number(this.promotionRequiredPoints) || 160;
+    },
+
     promotionReconsumptionBlocks() {
       const pts = Math.max(0, this.promotionProjectedPoints);
-      const req = Number(this.promotionRequiredPoints) || 160;
-      return Math.floor(pts / req);
+      return Math.floor(pts / this.promotionRequiredPointsMin);
     },
 
     promotionTotalBlocks() {
@@ -717,7 +730,7 @@ export default {
 
     pointsToNextPromotionBlock() {
       const pts = Math.max(0, this.promotionProjectedPoints);
-      const req = Number(this.promotionRequiredPoints) || 160;
+      const req = this.promotionRequiredPointsMin;
       const nextTarget = (this.promotionReconsumptionBlocks + 1) * req;
       return Math.max(0, nextTarget - pts);
     },
@@ -973,10 +986,26 @@ export default {
       );
     },
 
+    /** Puntos de reconsumo que exige esta promoción (configurado en el admin; 160 por defecto). */
+    promotionRequiredFor(product) {
+      if (!product) return Number(this.promotionRequiredPoints) || 160;
+      // El item del carrito puede venir de una sesión anterior: preferir el dato actual del catálogo
+      const fromCatalog = (this.products || []).find((p) => String(p.id) === String(product.id));
+      const n = Number((fromCatalog || product).promotion_required_points);
+      return Number.isInteger(n) && n >= 1 ? n : Number(this.promotionRequiredPoints) || 160;
+    },
+
+    /** Compras habilitadas de esta promoción: 1 por afiliación del ciclo + 1 por cada bloque completo de su puntaje (acumulado + carrito). */
+    promotionBlocksForProduct(product) {
+      const affBlocks = this.promotionAffiliatedCurrentPeriod ? 1 : 0;
+      const pts = Math.max(0, this.promotionProjectedPoints);
+      return affBlocks + Math.floor(pts / this.promotionRequiredFor(product));
+    },
+
     canAddProduct(product) {
       if (!product) return false;
       if (this.isPromotionProduct(product)) {
-        if (!this.promotionEligible) return false;
+        if (this.promotionBlocksForProduct(product) <= 0) return false;
         const max = this.maxQtyForProduct(product);
         const currentQty = this.getProductQuantity(product);
         return max > currentQty;
@@ -1018,10 +1047,10 @@ export default {
       this.cartItems = updated;
       this.$store.commit("setCartItems", [...updated]);
 
-      const msg =
-        this.promotionTotalBlocks === 0
-          ? "Las promociones se retiraron del carrito porque tu total proyectado quedó por debajo de 160 puntos."
-          : "Se reajustaron las unidades de promoción en tu carrito al nuevo cupo disponible.";
+      const removedAll = !updated.some((item) => this.isPromotionProduct(item));
+      const msg = removedAll
+        ? "Las promociones se retiraron del carrito porque tu total proyectado ya no alcanza los puntos de reconsumo que exigen."
+        : "Se reajustaron las promociones de tu carrito a los cupos que tienes habilitados.";
 
       if (this.$toast && typeof this.$toast.error === "function") {
         this.$toast.error(msg);
@@ -1035,7 +1064,7 @@ export default {
       if (!product) return 10;
       if (this.isPromotionProduct(product)) {
         const baseQuota = Math.max(1, Number(product.available_quantity) || 1);
-        const totalAllowed = this.promotionTotalBlocks * baseQuota;
+        const totalAllowed = this.promotionBlocksForProduct(product) * baseQuota;
         const purchased = Math.max(0, Number(product.promotion_purchased) || 0);
         return Math.max(0, totalAllowed - purchased);
       }
@@ -1506,9 +1535,9 @@ export default {
     addToCart(product) {
       if (!product) return;
       if (this.isPromotionProduct(product)) {
-        if (!this.promotionEligible) {
-          const msg =
-            "Para adquirir una promoción debes haberte afiliado este mes o alcanzar al menos 160 puntos de reconsumo entre tu acumulado y el carrito.";
+        const requiredPoints = this.promotionRequiredFor(product);
+        if (this.promotionBlocksForProduct(product) <= 0) {
+          const msg = `Para adquirir esta promoción debes haberte afiliado este mes o alcanzar al menos ${requiredPoints} puntos de reconsumo entre tu acumulado y el carrito.`;
           if (this.$toast && typeof this.$toast.error === "function") {
             this.$toast.error(msg);
           } else {
@@ -1521,8 +1550,8 @@ export default {
         if (currentQty >= max) {
           const msg =
             max <= 0
-              ? "Para adquirir una promoción debes haberte afiliado este mes o alcanzar al menos 160 puntos de reconsumo."
-              : `Ya alcanzaste el límite de ${max} unidad(es) para esta promoción con tus cupos actuales. Suma 160 puntos más de reconsumo para desbloquear otro cupo.`;
+              ? `Para adquirir esta promoción debes haberte afiliado este mes o alcanzar al menos ${requiredPoints} puntos de reconsumo.`
+              : `Ya alcanzaste el límite de ${max} unidad(es) para esta promoción con tus cupos actuales. Suma ${requiredPoints} puntos más de reconsumo para desbloquear otro cupo.`;
           if (this.$toast && typeof this.$toast.error === "function") {
             this.$toast.error(msg);
           } else {
@@ -1539,7 +1568,7 @@ export default {
         const existingItem = this.cartItems[existingIndex];
         if (existingItem.total >= max) {
           if (this.isPromotionProduct(product)) {
-            const msg = `Solo puedes agregar hasta ${max} unidad(es) de esta promoción con tus cupos actuales. Suma 160 puntos más de reconsumo para habilitar más.`;
+            const msg = `Solo puedes agregar hasta ${max} unidad(es) de esta promoción con tus cupos actuales. Suma ${this.promotionRequiredFor(product)} puntos más de reconsumo para habilitar más.`;
             if (this.$toast && typeof this.$toast.error === "function") {
               this.$toast.error(msg);
             } else {
@@ -1587,7 +1616,7 @@ export default {
       const max = this.maxQtyForProduct(item);
       if (item.total >= max) {
         if (this.isPromotionProduct(item)) {
-          const msg = `Solo puedes agregar hasta ${max} unidad(es) de esta promoción con tus cupos actuales. Suma 160 puntos más de reconsumo para habilitar otro cupo.`;
+          const msg = `Solo puedes agregar hasta ${max} unidad(es) de esta promoción con tus cupos actuales. Suma ${this.promotionRequiredFor(item)} puntos más de reconsumo para habilitar otro cupo.`;
           if (this.$toast && typeof this.$toast.error === "function") {
             this.$toast.error(msg);
           } else {
