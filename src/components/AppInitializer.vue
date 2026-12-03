@@ -12,14 +12,31 @@
 
 <script>
 import api from "@/api";
+import {
+  currentSession,
+  writeLastActivity,
+  readLastActivity,
+  isIdleExpired,
+  pingSession,
+  installInvalidSessionInterceptor,
+} from "@/sessionGuard";
+
+const ACTIVITY_EVENTS = ['mousedown', 'mousemove', 'keydown', 'scroll', 'wheel', 'touchstart'];
+const ACTIVITY_WRITE_EVERY_MS = 5 * 1000;   // registrar actividad como máximo cada 5 s
+const SERVER_TOUCH_EVERY_MS = 4 * 60 * 1000; // mantener viva la sesión en el servidor mientras hay actividad
+const RETURN_CHECK_EVERY_MS = 15 * 1000;     // validar en el servidor al volver, como máximo cada 15 s
+const IDLE_CHECK_EVERY_MS = 20 * 1000;       // revisión periódica con la pestaña abierta
 
 export default {
   name: 'AppInitializer',
   data() {
     return {
       initialized: false,
-      inactivityTimer: null,
-      INACTIVITY_TIMEOUT_MS: 15 * 60 * 1000 // 15 minutos
+      idleInterval: null,
+      lastActivityWrite: 0,
+      lastServerTouch: 0,
+      lastReturnCheck: 0,
+      expiring: false,
     }
   },
   async created() {
@@ -76,8 +93,13 @@ export default {
              this.$store.dispatch('clearState');
              localStorage.clear();
              this.initialized = true;
-             alert('Tu sesión ha sido cerrada desde otro dispositivo o ha expirado.');
-             this.$router.push('/login');
+             // En páginas públicas (tienda compartida, libro de reclamaciones…) solo se
+             // limpia la sesión vencida: el visitante sigue en la página que abrió.
+             if (!this.isPublicRoute()) {
+               alert('Tu sesión ha finalizado. Por favor, vuelve a iniciar sesión.');
+               this.$router.push('/login');
+             }
+             this.setupInactivityTimeout();
              return;
           } else {
              console.warn('AppInitializer: No se pudieron obtener datos frescos, usando caché local');
@@ -192,43 +214,120 @@ export default {
         console.warn("AppInitializer: No se pudieron cargar los enlaces de redes", err);
       }
     },
+    // Cierre automático de sesión: inactividad de 15 min, regreso a la pestaña tras
+    // 15 min fuera y sesiones que el servidor ya no reconoce (ver src/sessionGuard.js).
     setupInactivityTimeout() {
-      const EVENTS = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
-      this.resetTimeout = this.resetTimeout.bind(this);
-      
-      EVENTS.forEach(event => {
-        window.addEventListener(event, this.resetTimeout, { passive: true });
-      });
-      
-      this.startTimeout();
+      this.onActivity = this.onActivity.bind(this);
+      this.onReturn = this.onReturn.bind(this);
+      this.onVisibility = this.onVisibility.bind(this);
+      this.onStorage = this.onStorage.bind(this);
+
+      // Los listeners quedan activos toda la vida de la app (también tras volver a iniciar sesión)
+      ACTIVITY_EVENTS.forEach((event) => window.addEventListener(event, this.onActivity, { passive: true }));
+      document.addEventListener('visibilitychange', this.onVisibility);
+      window.addEventListener('focus', this.onReturn);
+      window.addEventListener('pageshow', this.onReturn);
+      window.addEventListener('storage', this.onStorage);
+      installInvalidSessionInterceptor(() => this.expireSession('closed'));
+
+      this.idleInterval = setInterval(() => {
+        const s = currentSession(this.$store);
+        if (s && isIdleExpired(s)) this.expireSession('idle');
+      }, IDLE_CHECK_EVERY_MS);
+
+      const session = currentSession(this.$store);
+      if (session && readLastActivity(session) == null) writeLastActivity(session);
+      // Si ya venció mientras la app estaba cerrada, se cierra antes de usarla
+      if (session && isIdleExpired(session)) this.expireSession('idle');
     },
     clearInactivityTimeout() {
-      const EVENTS = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
-      EVENTS.forEach(event => {
-        window.removeEventListener(event, this.resetTimeout);
-      });
-      if (this.inactivityTimer) clearTimeout(this.inactivityTimer);
+      ACTIVITY_EVENTS.forEach((event) => window.removeEventListener(event, this.onActivity));
+      document.removeEventListener('visibilitychange', this.onVisibility);
+      window.removeEventListener('focus', this.onReturn);
+      window.removeEventListener('pageshow', this.onReturn);
+      window.removeEventListener('storage', this.onStorage);
+      if (this.idleInterval) clearInterval(this.idleInterval);
     },
-    resetTimeout() {
-      this.startTimeout();
+    onActivity() {
+      const session = currentSession(this.$store);
+      if (!session || this.expiring) return;
+      // Primero se mira cuánto tiempo pasó: el primer toque al volver no reinicia el contador
+      if (isIdleExpired(session)) {
+        this.expireSession('idle');
+        return;
+      }
+      const now = Date.now();
+      if (now - this.lastActivityWrite > ACTIVITY_WRITE_EVERY_MS) {
+        this.lastActivityWrite = now;
+        writeLastActivity(session, now);
+      }
+      // Mientras el socio está activo, el servidor también debe saberlo
+      if (now - this.lastServerTouch > SERVER_TOUCH_EVERY_MS) {
+        this.lastServerTouch = now;
+        this.checkWithServer(session);
+      }
     },
-    startTimeout() {
-      if (this.inactivityTimer) clearTimeout(this.inactivityTimer);
-      
-      this.inactivityTimer = setTimeout(() => {
-        const session = this.$store.state.session || localStorage.getItem('session');
-        if (session && this.$route.path !== '/login') {
-          console.log('AppInitializer: Timeout de inactividad, cerrando sesión');
-          // Logout user
-          this.$store.dispatch('clearState');
-          localStorage.clear();
-          api.logout(session);
-          
-          alert('Tu sesión ha caducado por inactividad. Por favor, vuelve a iniciar sesión.');
-          
-          this.$router.push('/login');
-        }
-      }, this.INACTIVITY_TIMEOUT_MS);
+    onVisibility() {
+      if (document.visibilityState === 'visible') this.onReturn();
+    },
+    onReturn() {
+      const session = currentSession(this.$store);
+      if (!session || this.expiring) return;
+      if (isIdleExpired(session)) {
+        this.expireSession('idle');
+        return;
+      }
+      const now = Date.now();
+      if (now - this.lastReturnCheck > RETURN_CHECK_EVERY_MS) {
+        this.lastReturnCheck = now;
+        this.checkWithServer(session);
+      }
+    },
+    onStorage(e) {
+      // Se cerró la sesión en otra pestaña: esta también sale
+      if ((e.key === 'session' || e.key === null) && !localStorage.getItem('session') && this.$store.state.session) {
+        this.$store.dispatch('clearState');
+        if (!this.isPublicRoute() && this.$route.path !== '/login') this.$router.push('/login');
+      }
+    },
+    async checkWithServer(session) {
+      try {
+        const valid = await pingSession(session);
+        if (!valid) this.expireSession('closed');
+      } catch (e) {
+        // Sin conexión: se vuelve a intentar en la próxima actividad o regreso
+      }
+    },
+    isPublicRoute() {
+      return this.$route.matched.some((r) => r.meta && r.meta.public) || this.$route.path.startsWith('/tienda/');
+    },
+    expireSession(reason) {
+      if (this.expiring) return;
+      const session = currentSession(this.$store);
+      if (!session) return;
+      this.expiring = true;
+      console.log('AppInitializer: cierre automático de sesión:', reason);
+
+      // Usuarios de oficina (PDE) vuelven a su pantalla de ingreso
+      const isOffice = localStorage.getItem('office') === 'true';
+      const officeId = localStorage.getItem('office_id');
+      const officePath = localStorage.getItem('path');
+
+      this.$store.dispatch('clearState');
+      localStorage.clear();
+      api.logout(session).catch(() => {});
+
+      const publicRoute = this.isPublicRoute();
+      if (!publicRoute) {
+        alert(
+          reason === 'idle'
+            ? 'Tu sesión se cerró por inactividad. Por favor, vuelve a iniciar sesión.'
+            : 'Tu sesión ha finalizado. Por favor, vuelve a iniciar sesión.'
+        );
+        const target = isOffice && officeId ? `/login/${officeId}?path=${officePath || ''}` : '/login';
+        if (this.$route.fullPath !== target) this.$router.push(target).catch(() => {});
+      }
+      this.expiring = false;
     },
     checkAndRedirect() {
       const session = this.$store.state.session || localStorage.getItem('session');
