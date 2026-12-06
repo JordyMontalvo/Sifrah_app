@@ -334,7 +334,7 @@
         </router-link>
 
         <router-link to="/viaja-a-paracas" @click.native="closeAllMenus" v-if="tree && affiliated">
-          <i class="fas fa-bus"></i> VIAJA A PARACAS
+          <i class="fas fa-bus"></i> VIAJE A PARACAS
         </router-link>
 
         <router-link to="/collect" @click.native="closeAllMenus" v-if="tree">
@@ -809,7 +809,7 @@
                 <circle cx="7.5" cy="19" r="1.5"/>
                 <circle cx="16.5" cy="19" r="1.5"/>
               </svg>
-              <span>Viaja a Paracas</span>
+              <span>Viaje a Paracas</span>
             </span>
           </router-link>
 

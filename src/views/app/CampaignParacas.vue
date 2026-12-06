@@ -1,5 +1,5 @@
 <template>
-  <App :session="session" :office_id="office_id" :title="campaign ? campaign.title : 'Viaja a Paracas'">
+  <App :session="session" :office_id="office_id" :title="campaign ? campaign.title : 'Viaje a Paracas'">
     <Spinner v-if="loading" :size="40" color="#e91e63" />
 
     <div v-else-if="campaign" class="cp-view">
@@ -35,18 +35,21 @@
             </header>
 
             <template v-if="q.firstSilver.active">
-              <span class="cp-pill cp-pill--ok" v-if="q.firstSilver.completed">¡Modalidad completada!</span>
-              <span class="cp-pill" v-else-if="q.firstSilver.nextLabel">Ahora vas por {{ q.firstSilver.nextLabel }}</span>
-              <span class="cp-pill cp-pill--ok" v-else>¡Alcanzaste Plata!</span>
+              <span class="cp-pill" v-if="q.firstSilver.nextLabel">Ahora vas por {{ q.firstSilver.nextLabel }}</span>
+              <span class="cp-pill cp-pill--ok" v-else>Ya alcanzaste Plata</span>
 
               <div class="cp-ranks">
                 <template v-for="(m, i) in q.firstSilver.milestones">
                   <i v-if="i > 0" :key="'arrow-' + m.key" class="fas fa-long-arrow-alt-right cp-rank-arrow" aria-hidden="true"></i>
-                  <div :key="m.key" class="cp-rank" :class="{ 'cp-rank--on': m.done }">
-                    <span class="cp-rank-medal">
-                      <i class="fas fa-award"></i>
-                      <i v-if="m.done" class="fas fa-check cp-rank-check" aria-hidden="true"></i>
-                    </span>
+                  <div
+                    :key="m.key"
+                    class="cp-rank"
+                    :class="{
+                      'cp-rank--on': m.done,
+                      'cp-rank--win': m.key === 'PLATA' && q.firstSilver.completed,
+                    }"
+                  >
+                    <span class="cp-rank-medal"><i class="fas fa-award"></i></span>
                     <strong>{{ m.label }}</strong>
                   </div>
                 </template>
@@ -54,17 +57,20 @@
 
               <div class="cp-divider"></div>
               <p class="cp-promo">
-                Promoción del mes ·
+                Promoción del mes<br />
                 <strong :class="q.firstSilver.promotionAcquired ? 'cp-ok' : 'cp-pending'">
-                  {{ q.firstSilver.promotionAcquired ? 'Adquirida' : 'Pendiente' }}
+                  {{ q.firstSilver.promotionCount }} de 1 · {{ q.firstSilver.promotionAcquired ? 'Completada' : 'Pendiente' }}
                 </strong>
+              </p>
+              <p v-if="q.firstSilver.completed" class="cp-qualified">
+                <i class="fas fa-check-circle"></i> Ya calificaste al viaje a Paracas
               </p>
               <router-link to="/rango" class="cp-btn cp-btn--outline">Ver mi progreso de rango</router-link>
             </template>
 
             <div v-else class="cp-locked">
               <i class="fas fa-lock" aria-hidden="true"></i>
-              <p>Ya alcanzaste<br />Plata o superior</p>
+              <p>Ya cerraste Plata o superior<br />en un ciclo anterior</p>
             </div>
           </article>
 
@@ -75,19 +81,22 @@
               <h3>Compras personales</h3>
             </header>
 
-            <span class="cp-pill cp-pill--ok cp-pill--top" v-if="q.personal.completed">¡Modalidad completada!</span>
-
             <div class="cp-bars">
               <div class="cp-bar-row" v-for="row in personalRows" :key="row.key">
                 <div class="cp-bar-label">
                   <span>{{ row.label }}</span>
-                  <span v-if="row.target"><b>{{ formatNum(row.current) }}</b> {{ row.sep }} {{ formatNum(row.target) }}{{ row.unit }}</span>
-                  <span v-else><b>{{ formatNum(row.current) }}</b>{{ row.unit }}</span>
+                  <span v-if="row.activeText" class="cp-ok">{{ row.activeText }}</span>
+                  <span v-else><b>{{ formatNum(row.current) }}</b> de {{ formatNum(row.target) }}{{ row.unit }}</span>
                 </div>
-                <div class="cp-bar"><div class="cp-bar-fill" :style="{ width: pct(row.current, row.target) + '%' }"></div></div>
+                <div class="cp-bar">
+                  <div class="cp-bar-fill" :style="{ width: (row.activeText ? 100 : pct(row.current, row.target)) + '%' }"></div>
+                </div>
               </div>
             </div>
 
+            <p v-if="q.personal.completed" class="cp-qualified">
+              <i class="fas fa-check-circle"></i> Ya calificaste al viaje a Paracas
+            </p>
             <router-link to="/activation" class="cp-btn cp-btn--solid">Ir a la tienda</router-link>
           </article>
 
@@ -103,7 +112,6 @@
                 <li v-for="c in q.team.cycles" :key="c.label">
                   <span>{{ c.label }}</span><span>{{ formatNum(c.points) }} pts</span>
                 </li>
-                <li v-if="!q.team.cycles.length" class="cp-cycles-empty">Sin cierres previos registrados</li>
               </ul>
 
               <div class="cp-team-summary">
@@ -119,16 +127,19 @@
               <div class="cp-bar-label cp-team-foot">
                 <span><b class="cp-dark">{{ formatNum(q.team.current) }}</b> / {{ formatNum(q.team.goal) }} pts</span>
                 <span v-if="q.team.missing > 0" class="cp-pink">Te faltan <b>{{ formatNum(q.team.missing) }} pts</b></span>
-                <span v-else class="cp-ok">¡Meta alcanzada!</span>
               </div>
+              <p v-if="q.team.completed" class="cp-qualified">
+                <i class="fas fa-check-circle"></i> Ya calificaste al viaje a Paracas
+              </p>
 
               <router-link to="/tree" class="cp-btn cp-btn--outline">Ver mi organización</router-link>
             </template>
 
             <div v-else class="cp-locked">
               <i class="fas fa-lock" aria-hidden="true"></i>
-              <h3>Crecimiento de equipo</h3>
-              <p>Disponible si ya alcanzaste<br />Plata o superior</p>
+              <h3>Volumen de equipo</h3>
+              <p v-if="q.team.noHistory">Sin historial de volumen reciente</p>
+              <p v-else>Disponible si ya cerraste<br />Plata o superior</p>
             </div>
           </article>
         </div>
@@ -163,7 +174,8 @@ export default {
       if (!this.campaign) return {};
       const custom = this.campaign.banner;
       const desk = custom || "/img/paracas-banner.svg";
-      return { "--hero-bg": `url("${desk}")` };
+      const mob = this.campaign.bannerMobile || desk;
+      return { "--hero-bg": `url("${desk}")`, "--hero-bg-m": `url("${mob}")` };
     },
     periodText() {
       const c = this.campaign;
@@ -176,10 +188,11 @@ export default {
     },
     personalRows() {
       const p = this.q.personal;
+      const f = p.first;
       return [
-        { key: "first", label: p.first.label, current: p.first.current, target: p.first.target, unit: " pts", sep: "/" },
-        { key: "products", label: "Productos adicionales", current: p.products.current, target: p.products.target, unit: "", sep: "de" },
-        { key: "promotions", label: "Promociones", current: p.promotions.current, target: p.promotions.target, unit: "", sep: "de" },
+        { key: "first", label: "Activación", current: f.current, target: f.target, unit: " puntos", activeText: f.active ? "Activo" : "" },
+        { key: "products", label: "Productos adicionales", current: p.products.current, target: p.products.target, unit: "" },
+        { key: "promotions", label: "Promociones del mes", current: p.promotions.current, target: p.promotions.target, unit: "" },
       ];
     },
   },
@@ -294,6 +307,9 @@ export default {
 .cp-rank-medal { position: relative; }
 .cp-rank-check { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%; background: #1b8a4b; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
 .cp-pill--top { margin: -4px 0 16px; }
+.cp-rank--win .cp-rank-medal { background: radial-gradient(circle at 35% 30%, #3ccf7a, #1b8a4b); border-color: #1b8a4b; box-shadow: 0 0 0 6px rgba(27,138,75,.14), 0 10px 20px -6px rgba(27,138,75,.5); }
+.cp-rank--win { color: #1b8a4b; }
+.cp-qualified { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; background: #e3f5e9; color: #1b8a4b; font-weight: 800; font-size: 16px; text-align: center; }
 .cp-rank strong { font-size: 20px; font-weight: 800; }
 .cp-rank-arrow { color: #a3a8ae; font-size: 28px; }
 
@@ -366,7 +382,7 @@ export default {
 }
 @media (max-width: 720px) {
   .cp-grid { grid-template-columns: 1fr; }
-  .cp-hero { padding: 30px 22px; min-height: 260px; background-position: 70% center; }
+  .cp-hero { padding: 30px 22px; min-height: 260px; background-image: var(--hero-bg-m); background-position: 70% center; }
   .cp-hero::before { background: linear-gradient(180deg, rgba(8,12,20,.85), rgba(8,12,20,.35)); }
   .cp-hero-title { font-size: 31px; white-space: nowrap; }
   .cp-hero-head { display: flex; align-items: center; gap: 12px; }
