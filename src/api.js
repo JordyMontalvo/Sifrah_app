@@ -71,6 +71,7 @@ class API {
     this.Agenda = new Agenda();
     this.Birthdays = new Birthdays();
     this.RankProgress = new RankProgress();
+    this.CampaignParacas = new CampaignParacas();
     this.SavingsBonus = new SavingsBonus();
     this.University = new University();
     this.Legal = new Legal();
@@ -425,6 +426,12 @@ class RankProgress {
   }
 }
 
+class CampaignParacas {
+  GET(session) {
+    return axios.get(`/app/campaign-paracas?session=${session}`);
+  }
+}
+
 class University {
   GET() {
     return axios.get('/app/university');
@@ -472,6 +479,7 @@ export default new API({
   Agenda,
   Birthdays,
   RankProgress,
+  CampaignParacas,
   SavingsBonus,
   University,
   Legal,

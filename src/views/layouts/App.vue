@@ -333,6 +333,10 @@
           <i class="fas fa-trophy"></i> RANGO
         </router-link>
 
+        <router-link to="/viaja-a-paracas" @click.native="closeAllMenus" v-if="tree && affiliated">
+          <i class="fas fa-bus"></i> VIAJA A PARACAS
+        </router-link>
+
         <router-link to="/collect" @click.native="closeAllMenus" v-if="tree">
            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
              <g clip-path="url(#clip0_74_920)">
@@ -794,6 +798,18 @@
                 <path d="M17 6h2.4a2.7 2.7 0 0 1-2.7 3.9"/>
               </svg>
               <span>Rango</span>
+            </span>
+          </router-link>
+
+          <router-link to="/viaja-a-paracas" v-if="tree && affiliated" @click.native="handleNavigationClickAndClose" class="mobile-menu-item">
+            <span class="mobile-menu-item-main">
+              <svg class="mobile-menu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="13" rx="2.5"/>
+                <path d="M3 11h18"/>
+                <circle cx="7.5" cy="19" r="1.5"/>
+                <circle cx="16.5" cy="19" r="1.5"/>
+              </svg>
+              <span>Viaja a Paracas</span>
             </span>
           </router-link>
 

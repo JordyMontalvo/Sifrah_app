@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 430" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f74b8"/>
+      <stop offset="0.55" stop-color="#8fc0e6"/>
+      <stop offset="1" stop-color="#f1e2c6"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a9bb3"/>
+      <stop offset="1" stop-color="#0b5670"/>
+    </linearGradient>
+    <linearGradient id="duneFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efcd9a"/>
+      <stop offset="1" stop-color="#d7aa72"/>
+    </linearGradient>
+    <linearGradient id="duneNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2b47a"/>
+      <stop offset="1" stop-color="#c08a52"/>
+    </linearGradient>
+    <linearGradient id="cliff" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d7a565"/>
+      <stop offset="1" stop-color="#94612f"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a8580"/>
+      <stop offset="1" stop-color="#4a4643"/>
+    </linearGradient>
+    <linearGradient id="bus" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff3a92"/>
+      <stop offset="1" stop-color="#b3004c"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34475a"/>
+      <stop offset="1" stop-color="#0c141c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- sky -->
+  <rect width="1600" height="430" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".7">
+    <ellipse cx="1000" cy="55" rx="80" ry="9"/><ellipse cx="1060" cy="48" rx="45" ry="8"/>
+    <ellipse cx="1420" cy="70" rx="70" ry="8"/><ellipse cx="760" cy="90" rx="55" ry="7"/>
+  </g>
+
+  <!-- sea on the left, horizon at 200 -->
+  <rect x="0" y="200" width="1000" height="230" fill="url(#sea)"/>
+  <g stroke="#cdf0f6" stroke-width="2" fill="none" opacity=".45">
+    <path d="M80 250 q40 -6 80 0 t80 0"/><path d="M380 285 q40 -6 80 0 t80 0"/>
+    <path d="M180 340 q40 -6 80 0 t80 0"/><path d="M560 240 q40 -6 80 0 t80 0"/>
+    <path d="M520 380 q40 -6 80 0 t80 0"/>
+  </g>
+
+  <!-- dunes behind, right -->
+  <path d="M820 205 Q980 120 1140 150 Q1300 175 1420 110 Q1520 70 1600 80 V260 H820Z" fill="url(#duneFar)"/>
+  <path d="M900 230 Q1060 180 1220 205 Q1380 225 1600 170 V300 H900Z" fill="url(#duneNear)"/>
+
+  <!-- coastal cliffs -->
+  <path d="M800 205 L880 198 L930 215 L990 208 L1050 228 L1600 236 V430 H700 Q740 330 770 270Z" fill="url(#cliff)"/>
+  <path d="M800 205 L880 198 L900 250 L860 330 L760 430 H700 Q740 330 770 270Z" fill="#a8733e" opacity=".75"/>
+  <path d="M700 430 Q740 330 770 270 L800 280 Q770 350 745 430Z" fill="#fff" opacity=".55"/>
+
+  <!-- road: curves from bottom toward the right horizon -->
+  <path d="M1600 262 Q1420 262 1320 292 Q1210 325 1150 430 H1330 Q1370 350 1450 322 Q1520 300 1600 298Z" fill="url(#road)"/>
+  <path d="M1600 280 Q1450 280 1370 308 Q1280 340 1240 430" stroke="#f6d66d" stroke-width="4" fill="none" stroke-dasharray="22 16"/>
+  <g fill="#efefef"><rect x="1305" y="392" width="5" height="22"/><rect x="1395" y="333" width="4" height="16"/><rect x="1470" y="306" width="4" height="13"/></g>
+
+  <!-- bus, sitting on the road -->
+  <g transform="translate(1335 186) scale(.68)">
+    <ellipse cx="170" cy="152" rx="185" ry="12" fill="#000" opacity=".28"/>
+    <path d="M10 30 Q12 8 40 6 L290 2 Q322 2 330 30 L336 124 Q336 140 320 140 L22 140 Q6 140 6 126Z" fill="url(#bus)"/>
+    <path d="M24 22 L252 16 L252 70 L24 74Z" fill="url(#glass)"/>
+    <g stroke="#ff3a92" stroke-width="4"><line x1="82" y1="20" x2="82" y2="73"/><line x1="138" y1="18" x2="138" y2="72"/><line x1="194" y1="17" x2="194" y2="71"/></g>
+    <path d="M260 14 L312 12 Q324 14 327 40 L329 84 L264 86Z" fill="url(#glass)"/>
+    <rect x="20" y="94" width="306" height="4" fill="#fff" opacity=".35"/>
+    <text x="118" y="122" font-family="Arial, sans-serif" font-weight="700" font-size="21" fill="#fff" letter-spacing="3">SIFRAH</text>
+    <circle cx="72" cy="140" r="21" fill="#1b1b1b"/><circle cx="72" cy="140" r="8" fill="#c4c4c4"/>
+    <circle cx="268" cy="140" r="21" fill="#1b1b1b"/><circle cx="268" cy="140" r="8" fill="#c4c4c4"/>
+    <rect x="318" y="104" width="16" height="8" rx="3" fill="#fff6c8"/>
+  </g>
+</svg>

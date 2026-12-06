@@ -1,0 +1,379 @@
+<template>
+  <App :session="session" :office_id="office_id" :title="campaign ? campaign.title : 'Viaja a Paracas'">
+    <Spinner v-if="loading" :size="40" color="#e91e63" />
+
+    <div v-else-if="campaign" class="cp-view">
+      <!-- Banner -->
+      <section class="cp-hero" :style="heroStyle">
+        <div class="cp-hero-content">
+          <div class="cp-hero-head">
+            <i class="fas fa-bus cp-hero-icon" aria-hidden="true"></i>
+            <h1 class="cp-hero-title">{{ campaign.title }}</h1>
+          </div>
+          <p class="cp-hero-desc" v-if="campaign.description">{{ campaign.description }}</p>
+          <span class="cp-hero-line"></span>
+          <p class="cp-hero-period">{{ periodText }}</p>
+          <span v-if="campaign.status === 'upcoming'" class="cp-hero-badge">Próximamente</span>
+          <span v-else-if="campaign.status === 'finished'" class="cp-hero-badge">Calificación finalizada</span>
+        </div>
+      </section>
+
+      <p v-if="!campaign.enabled" class="cp-empty">Esta campaña no está disponible por el momento.</p>
+
+      <template v-else-if="q">
+        <h2 class="cp-section-title">
+          <i class="fas fa-bullseye" aria-hidden="true"></i>
+          Tu calificación
+        </h2>
+
+        <div class="cp-grid">
+          <!-- Tu primer Plata -->
+          <article class="cp-card" :class="{ 'cp-card--locked': !q.firstSilver.active }">
+            <header class="cp-card-head">
+              <i class="fas fa-award cp-icon-silver" aria-hidden="true"></i>
+              <h3>Tu primer Plata</h3>
+            </header>
+
+            <template v-if="q.firstSilver.active">
+              <span class="cp-pill cp-pill--ok" v-if="q.firstSilver.completed">¡Modalidad completada!</span>
+              <span class="cp-pill" v-else-if="q.firstSilver.nextLabel">Ahora vas por {{ q.firstSilver.nextLabel }}</span>
+              <span class="cp-pill cp-pill--ok" v-else>¡Alcanzaste Plata!</span>
+
+              <div class="cp-ranks">
+                <template v-for="(m, i) in q.firstSilver.milestones">
+                  <i v-if="i > 0" :key="'arrow-' + m.key" class="fas fa-long-arrow-alt-right cp-rank-arrow" aria-hidden="true"></i>
+                  <div :key="m.key" class="cp-rank" :class="{ 'cp-rank--on': m.done }">
+                    <span class="cp-rank-medal">
+                      <i class="fas fa-award"></i>
+                      <i v-if="m.done" class="fas fa-check cp-rank-check" aria-hidden="true"></i>
+                    </span>
+                    <strong>{{ m.label }}</strong>
+                  </div>
+                </template>
+              </div>
+
+              <div class="cp-divider"></div>
+              <p class="cp-promo">
+                Promoción del mes ·
+                <strong :class="q.firstSilver.promotionAcquired ? 'cp-ok' : 'cp-pending'">
+                  {{ q.firstSilver.promotionAcquired ? 'Adquirida' : 'Pendiente' }}
+                </strong>
+              </p>
+              <router-link to="/rango" class="cp-btn cp-btn--outline">Ver mi progreso de rango</router-link>
+            </template>
+
+            <div v-else class="cp-locked">
+              <i class="fas fa-lock" aria-hidden="true"></i>
+              <p>Ya alcanzaste<br />Plata o superior</p>
+            </div>
+          </article>
+
+          <!-- Compras personales -->
+          <article class="cp-card">
+            <header class="cp-card-head">
+              <i class="fas fa-shopping-cart cp-icon-pink" aria-hidden="true"></i>
+              <h3>Compras personales</h3>
+            </header>
+
+            <span class="cp-pill cp-pill--ok cp-pill--top" v-if="q.personal.completed">¡Modalidad completada!</span>
+
+            <div class="cp-bars">
+              <div class="cp-bar-row" v-for="row in personalRows" :key="row.key">
+                <div class="cp-bar-label">
+                  <span>{{ row.label }}</span>
+                  <span v-if="row.target"><b>{{ formatNum(row.current) }}</b> {{ row.sep }} {{ formatNum(row.target) }}{{ row.unit }}</span>
+                  <span v-else><b>{{ formatNum(row.current) }}</b>{{ row.unit }}</span>
+                </div>
+                <div class="cp-bar"><div class="cp-bar-fill" :style="{ width: pct(row.current, row.target) + '%' }"></div></div>
+              </div>
+            </div>
+
+            <router-link to="/activation" class="cp-btn cp-btn--solid">Ir a la tienda</router-link>
+          </article>
+
+          <!-- Volumen de equipo -->
+          <article class="cp-card" :class="{ 'cp-card--locked': !q.team.active }">
+            <template v-if="q.team.active">
+              <header class="cp-card-head">
+                <i class="fas fa-users cp-icon-pink" aria-hidden="true"></i>
+                <h3>Volumen de equipo</h3>
+              </header>
+
+              <ul class="cp-cycles">
+                <li v-for="c in q.team.cycles" :key="c.label">
+                  <span>{{ c.label }}</span><span>{{ formatNum(c.points) }} pts</span>
+                </li>
+                <li v-if="!q.team.cycles.length" class="cp-cycles-empty">Sin cierres previos registrados</li>
+              </ul>
+
+              <div class="cp-team-summary">
+                <div><strong>Promedio</strong><strong>{{ formatNum(q.team.average) }} pts</strong></div>
+                <div class="cp-meta"><strong>Meta +{{ q.team.growthPercent }}%</strong><strong>{{ formatNum(q.team.goal) }} pts</strong></div>
+              </div>
+
+              <div class="cp-bar cp-bar--lg">
+                <div class="cp-bar-fill" :style="{ width: q.team.percent + '%' }">
+                  <span v-if="q.team.percent >= 15">{{ q.team.percent }}%</span>
+                </div>
+              </div>
+              <div class="cp-bar-label cp-team-foot">
+                <span><b class="cp-dark">{{ formatNum(q.team.current) }}</b> / {{ formatNum(q.team.goal) }} pts</span>
+                <span v-if="q.team.missing > 0" class="cp-pink">Te faltan <b>{{ formatNum(q.team.missing) }} pts</b></span>
+                <span v-else class="cp-ok">¡Meta alcanzada!</span>
+              </div>
+
+              <router-link to="/tree" class="cp-btn cp-btn--outline">Ver mi organización</router-link>
+            </template>
+
+            <div v-else class="cp-locked">
+              <i class="fas fa-lock" aria-hidden="true"></i>
+              <h3>Crecimiento de equipo</h3>
+              <p>Disponible si ya alcanzaste<br />Plata o superior</p>
+            </div>
+          </article>
+        </div>
+
+      </template>
+    </div>
+
+    <p v-else class="cp-empty">No se pudo cargar la campaña.</p>
+  </App>
+</template>
+
+<script>
+import App from "@/views/layouts/App";
+import Spinner from "@/components/Spinner.vue";
+import api from "@/api";
+
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+export default {
+  components: { App, Spinner },
+  data() {
+    return { loading: true, campaign: null, q: null };
+  },
+  computed: {
+    session() {
+      return this.$store.state.session;
+    },
+    office_id() {
+      return this.$store.state.office_id;
+    },
+    heroStyle() {
+      if (!this.campaign) return {};
+      const custom = this.campaign.banner;
+      const desk = custom || "/img/paracas-banner.svg";
+      return { "--hero-bg": `url("${desk}")` };
+    },
+    periodText() {
+      const c = this.campaign;
+      if (!c) return "";
+      const [sy, sm, sd] = c.startDate.split("-").map(Number);
+      const [ey, em, ed] = c.endDate.split("-").map(Number);
+      if (sy === ey && sm === em) return `Del ${sd} al ${ed} de ${MONTHS[em - 1]} de ${ey}`;
+      if (sy === ey) return `Del ${sd} de ${MONTHS[sm - 1]} al ${ed} de ${MONTHS[em - 1]} de ${ey}`;
+      return `Del ${sd} de ${MONTHS[sm - 1]} de ${sy} al ${ed} de ${MONTHS[em - 1]} de ${ey}`;
+    },
+    personalRows() {
+      const p = this.q.personal;
+      return [
+        { key: "first", label: p.first.label, current: p.first.current, target: p.first.target, unit: " pts", sep: "/" },
+        { key: "products", label: "Productos adicionales", current: p.products.current, target: p.products.target, unit: "", sep: "de" },
+        { key: "promotions", label: "Promociones", current: p.promotions.current, target: p.promotions.target, unit: "", sep: "de" },
+      ];
+    },
+  },
+  async created() {
+    try {
+      const { data } = await api.CampaignParacas.GET(this.session);
+      if (data.error && data.msg === "invalid session") {
+        this.$router.push("/login");
+        return;
+      }
+      if (!data.error) {
+        this.campaign = data.campaign;
+        this.q = data.qualification;
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      this.loading = false;
+    }
+  },
+  methods: {
+    formatNum(n) {
+      return Number(n || 0).toLocaleString("en-US");
+    },
+    pct(cur, target) {
+      cur = Math.max(0, Number(cur) || 0);
+      if (!target) return cur > 0 ? 100 : 0;
+      return Math.min(100, Math.round((cur / target) * 100));
+    },
+  },
+};
+</script>
+
+<style scoped>
+.cp-view {
+  --pink: #e6006e; --pink-2: #ff3d94; --ink: #14161a; --muted: #6b6f76;
+  font-family: 'Open Sans', sans-serif; max-width: 1640px; margin: 0 auto; padding: 8px 8px 48px;
+}
+
+/* ---------- Hero ---------- */
+.cp-hero {
+  position: relative; border-radius: 22px; overflow: hidden; min-height: clamp(340px, 38vh, 460px);
+  display: flex; align-items: center; padding: 48px 60px;
+  background: #0f1621 var(--hero-bg) right center/cover no-repeat;
+  box-shadow: 0 18px 40px -18px rgba(15, 22, 33, .55);
+}
+.cp-hero::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(8,12,20,.95) 0%, rgba(8,12,20,.78) 28%, rgba(8,12,20,.25) 55%, rgba(8,12,20,0) 72%);
+}
+.cp-hero-content { position: relative; color: #fff; max-width: 620px; animation: cp-rise .6s ease both; }
+.cp-hero-icon {
+  color: var(--pink); font-size: 42px; margin-bottom: 14px;
+  filter: drop-shadow(0 4px 10px rgba(230,0,110,.45));
+}
+.cp-hero-title {
+  color: #fff; font-size: 62px; font-weight: 800; line-height: 1.02; margin: 0; letter-spacing: -1.5px;
+  text-shadow: 0 4px 18px rgba(0,0,0,.35);
+}
+.cp-hero-desc { font-size: 32px; font-weight: 400; margin: 6px 0 0; color: #fff; }
+.cp-hero-line { display: block; width: 86px; height: 4px; background: var(--pink); border-radius: 2px; margin: 24px 0 18px; }
+.cp-hero-period { font-size: 22px; margin: 0; color: rgba(255,255,255,.92); }
+.cp-hero-badge {
+  display: inline-block; margin-top: 16px; background: var(--pink); color: #fff;
+  padding: 5px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: .3px;
+}
+
+/* ---------- Section ---------- */
+.cp-section-title {
+  display: flex; align-items: center; gap: 14px; font-size: 36px; font-weight: 800;
+  margin: 44px 0 26px; color: var(--ink); letter-spacing: -.5px;
+}
+.cp-section-title i { color: var(--pink); font-size: 34px; }
+
+.cp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.cp-card {
+  background: #fff; border: 1px solid #eee; border-radius: 16px; padding: 28px 26px 24px;
+  box-shadow: 0 10px 30px -12px rgba(20,22,26,.18), 0 2px 6px rgba(20,22,26,.04);
+  display: flex; flex-direction: column; min-height: clamp(420px, 46vh, 540px);
+  transition: transform .2s ease, box-shadow .2s ease; animation: cp-rise .5s ease both;
+}
+.cp-card:nth-child(2) { animation-delay: .08s; }
+.cp-card:nth-child(3) { animation-delay: .16s; }
+.cp-card:not(.cp-card--locked):hover { transform: translateY(-4px); box-shadow: 0 18px 40px -14px rgba(230,0,110,.28); }
+.cp-card--locked { background: linear-gradient(180deg, #f3f3f3, #ececec); border-color: #e6e6e6; box-shadow: 0 6px 18px -10px rgba(0,0,0,.15); }
+
+.cp-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.cp-card-head h3 { font-size: 26px; font-weight: 800; margin: 0; color: var(--ink); letter-spacing: -.3px; }
+.cp-icon-pink { color: var(--pink); font-size: 26px; }
+.cp-icon-silver { color: #a3a8ae; font-size: 28px; }
+
+.cp-pill {
+  align-self: flex-start; background: #fde6f0; color: var(--pink); font-weight: 700; font-size: 17px;
+  padding: 7px 22px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(230,0,110,.08);
+}
+.cp-pill--ok { background: #e3f5e9; color: #1b8a4b; }
+
+/* ---------- Ranks ---------- */
+.cp-ranks { display: flex; align-items: center; justify-content: space-around; margin: 30px 0 22px; }
+.cp-rank { display: flex; flex-direction: column; align-items: center; gap: 10px; color: #9aa0a6; }
+.cp-rank-medal {
+  width: 74px; height: 74px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 32px; color: #9aa0a6;
+  background: radial-gradient(circle at 35% 30%, #fbfbfb, #dcdfe2);
+  border: 2px solid #cfd3d7; box-shadow: inset 0 -3px 6px rgba(0,0,0,.08);
+}
+.cp-rank--on { color: var(--pink); }
+.cp-rank--on .cp-rank-medal {
+  background: radial-gradient(circle at 35% 30%, var(--pink-2), var(--pink)); border-color: var(--pink); color: #fff;
+  box-shadow: 0 0 0 6px rgba(230,0,110,.12), 0 10px 20px -6px rgba(230,0,110,.55);
+}
+.cp-rank-medal { position: relative; }
+.cp-rank-check { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%; background: #1b8a4b; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+.cp-pill--top { margin: -4px 0 16px; }
+.cp-rank strong { font-size: 20px; font-weight: 800; }
+.cp-rank-arrow { color: #a3a8ae; font-size: 28px; }
+
+.cp-divider { height: 1px; background: #e8e8e8; margin: 4px 0 16px; }
+.cp-promo { text-align: center; margin: 0 0 20px; color: var(--ink); font-size: 18px; }
+.cp-pending { color: var(--pink); font-weight: 800; }
+.cp-ok { color: #1b8a4b; font-weight: 800; }
+
+/* ---------- Buttons ---------- */
+.cp-btn {
+  margin-top: auto; display: block; text-align: center; border-radius: 10px; padding: 12px 16px;
+  font-weight: 800; font-size: 19px; text-decoration: none; transition: transform .15s, box-shadow .15s, background .15s;
+}
+.cp-btn--solid { background: linear-gradient(180deg, var(--pink-2), var(--pink)); color: #fff; box-shadow: 0 10px 20px -8px rgba(230,0,110,.6); }
+.cp-btn--solid:hover { transform: translateY(-1px); box-shadow: 0 14px 24px -8px rgba(230,0,110,.7); color: #fff; }
+.cp-btn--outline { border: 2px solid var(--pink); color: var(--pink); background: #fff; }
+.cp-btn--outline:hover { background: #fff0f6; color: var(--pink); }
+
+/* ---------- Bars ---------- */
+.cp-bars { display: flex; flex-direction: column; gap: 26px; margin: 4px 0 30px; }
+.cp-bar-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; color: var(--ink); margin-bottom: 10px; font-weight: 600; }
+.cp-bar-label span:last-child { font-weight: 400; }
+.cp-bar-label b { color: var(--pink); font-weight: 800; }
+.cp-bar { position: relative; height: 18px; background: #e9e9ec; border-radius: 999px; overflow: hidden; }
+.cp-bar--lg { height: 28px; margin-top: 16px; }
+.cp-bar-fill {
+  position: relative; height: 100%; min-width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, var(--pink), var(--pink-2));
+  display: flex; align-items: center; justify-content: flex-end;
+  color: #fff; font-weight: 800; font-size: 15px; transition: width .9s cubic-bezier(.2,.8,.2,1);
+  box-shadow: 0 2px 8px rgba(230,0,110,.35);
+}
+.cp-bar-fill[style*="width: 0%"] { box-shadow: none; }
+.cp-bar-fill span { padding-right: 12px; position: relative; z-index: 1; }
+.cp-bar-fill::after {
+  content: ""; position: absolute; inset: 0 0 50% 0; border-radius: 999px 999px 0 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0));
+}
+
+/* ---------- Team ---------- */
+.cp-cycles { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.cp-cycles li { display: flex; justify-content: space-between; background: #f5f5f7; border-radius: 999px; padding: 6px 16px; font-size: 17px; }
+.cp-cycles-empty { justify-content: center !important; color: var(--muted); }
+.cp-team-summary { border-top: 1px solid #e3e3e3; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.cp-team-summary div { display: flex; justify-content: space-between; font-size: 20px; font-weight: 800; }
+.cp-meta strong { color: var(--pink); }
+.cp-team-foot { margin: 10px 0 20px; }
+.cp-dark { color: var(--ink) !important; }
+.cp-pink { color: var(--pink); }
+
+/* ---------- Locked ---------- */
+.cp-locked { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); }
+.cp-locked i { font-size: 64px; color: #7a7d82; margin-bottom: 22px; }
+.cp-locked h3 { font-size: 27px; font-weight: 800; color: var(--ink); margin: 0 0 10px; }
+.cp-locked p { font-size: 21px; line-height: 1.35; margin: 0; }
+
+
+.cp-empty { text-align: center; color: var(--muted); margin: 32px 0; }
+
+@keyframes cp-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 1500px) {
+  .cp-hero-title { font-size: 72px; }
+  .cp-hero-desc { font-size: 36px; }
+  .cp-hero-period { font-size: 24px; }
+  .cp-card { padding: 32px 30px 28px; }
+}
+@media (max-width: 1100px) {
+  .cp-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 720px) {
+  .cp-grid { grid-template-columns: 1fr; }
+  .cp-hero { padding: 30px 22px; min-height: 260px; background-position: 70% center; }
+  .cp-hero::before { background: linear-gradient(180deg, rgba(8,12,20,.85), rgba(8,12,20,.35)); }
+  .cp-hero-title { font-size: 31px; white-space: nowrap; }
+  .cp-hero-head { display: flex; align-items: center; gap: 12px; }
+  .cp-hero-head .cp-hero-icon { margin-bottom: 0; font-size: 30px; }
+  .cp-hero-desc { font-size: 21px; }
+  .cp-hero-period { font-size: 16px; }
+  .cp-section-title { font-size: 27px; }
+  .cp-card { min-height: 0; }
+}
+</style>
