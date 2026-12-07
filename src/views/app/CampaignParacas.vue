@@ -106,8 +106,12 @@
               <header class="cp-card-head">
                 <i class="fas fa-users cp-icon-pink" aria-hidden="true"></i>
                 <h3>Volumen de equipo</h3>
+                <button type="button" class="cp-toggle" :class="{ 'is-open': teamOpen }" @click="teamOpen = !teamOpen" :aria-expanded="teamOpen ? 'true' : 'false'" :aria-label="teamOpen ? 'Ocultar detalle' : 'Ver detalle'">
+                  <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                </button>
               </header>
 
+              <div v-show="teamOpen" class="cp-team-detail">
               <ul class="cp-cycles">
                 <li v-for="c in q.team.cycles" :key="c.label">
                   <span>{{ c.label }}</span><span>{{ formatNum(c.points) }} pts</span>
@@ -116,6 +120,10 @@
 
               <div class="cp-team-summary">
                 <div><strong>Promedio</strong><strong>{{ formatNum(q.team.average) }} pts</strong></div>
+              </div>
+              </div>
+
+              <div class="cp-team-summary" :class="{ 'cp-team-summary--flat': !teamOpen }">
                 <div class="cp-meta"><strong>Meta +{{ q.team.growthPercent }}%</strong><strong>{{ formatNum(q.team.goal) }} pts</strong></div>
               </div>
 
@@ -161,7 +169,7 @@ const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", 
 export default {
   components: { App, Spinner },
   data() {
-    return { loading: true, campaign: null, q: null };
+    return { loading: true, campaign: null, q: null, teamOpen: false };
   },
   computed: {
     session() {
@@ -354,6 +362,12 @@ export default {
 .cp-cycles li { display: flex; justify-content: space-between; background: #f5f5f7; border-radius: 999px; padding: 6px 16px; font-size: 17px; }
 .cp-cycles-empty { justify-content: center !important; color: var(--muted); }
 .cp-team-summary { border-top: 1px solid #e3e3e3; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.cp-team-summary--flat { border-top: 0; padding-top: 0; }
+.cp-team-detail .cp-team-summary { margin-bottom: 6px; }
+.cp-toggle { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #f3c1d6; background: #fff; color: var(--pink); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: background .2s; }
+.cp-toggle:hover { background: #fdeef4; }
+.cp-toggle i { transition: transform .25s ease; }
+.cp-toggle.is-open i { transform: rotate(180deg); }
 .cp-team-summary div { display: flex; justify-content: space-between; font-size: 20px; font-weight: 800; }
 .cp-meta strong { color: var(--pink); }
 .cp-team-foot { margin: 10px 0 20px; }
@@ -381,17 +395,27 @@ export default {
   .cp-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 720px) {
-  .cp-grid { grid-template-columns: 1fr; }
+  .cp-view { overflow-x: hidden; }
+  .cp-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .cp-card, .cp-hero { min-width: 0; }
   .cp-hero { padding: 22px 20px; min-height: 170px; border-radius: 18px; background-image: var(--hero-bg-m); background-position: 70% center; }
   .cp-hero::before { background: linear-gradient(180deg, rgba(8,12,20,.85), rgba(8,12,20,.35)); }
-  .cp-hero-title { font-size: 27px; white-space: nowrap; }
+  .cp-hero-title { font-size: clamp(22px, 7vw, 27px); white-space: nowrap; }
   .cp-hero-head { display: flex; align-items: center; gap: 10px; }
   .cp-hero-head .cp-hero-icon { margin-bottom: 0; font-size: 25px; }
   .cp-hero-desc { font-size: 17px; margin-top: 4px; }
   .cp-hero-line { width: 66px; height: 3px; margin: 14px 0 10px; }
   .cp-hero-period { font-size: 14px; line-height: 1.35; }
   .cp-section-title { font-size: 27px; }
-  .cp-card { min-height: 0; }
+  .cp-card { min-height: 0; padding: 22px clamp(16px, 5vw, 24px) 20px; }
+  .cp-card-head h3 { font-size: clamp(17px, 5.3vw, 21px); }
+  .cp-card-head > i { font-size: clamp(17px, 5.2vw, 21px); }
+  .cp-bar-label { flex-wrap: wrap; gap: 2px 10px; }
+  .cp-team-foot { flex-wrap: nowrap; gap: 8px; font-size: clamp(12.5px, 3.9vw, 16px); white-space: nowrap; }
+  .cp-team-summary div { font-size: clamp(16px, 4.8vw, 19px); }
+  .cp-card--team .cp-card-head { gap: 8px; }
+  .cp-card--team .cp-card-head h3 { min-width: 0; white-space: nowrap; }
+  .cp-toggle { width: 26px; height: 26px; font-size: 11px; }
   .cp-grid--swap .cp-card--team { order: -1; }
   .cp-grid--swap .cp-card--silver { order: 1; }
 }
