@@ -26,9 +26,9 @@
           Tu calificación
         </h2>
 
-        <div class="cp-grid">
+        <div class="cp-grid" :class="{ 'cp-grid--swap': !q.firstSilver.active && q.team.active }">
           <!-- Tu primer Plata -->
-          <article class="cp-card" :class="{ 'cp-card--locked': !q.firstSilver.active }">
+          <article class="cp-card cp-card--silver" :class="{ 'cp-card--locked': !q.firstSilver.active }">
             <header class="cp-card-head">
               <i class="fas fa-award cp-icon-silver" aria-hidden="true"></i>
               <h3>Tu primer Plata</h3>
@@ -101,7 +101,7 @@
           </article>
 
           <!-- Volumen de equipo -->
-          <article class="cp-card" :class="{ 'cp-card--locked': !q.team.active }">
+          <article class="cp-card cp-card--team" :class="{ 'cp-card--locked': !q.team.active }">
             <template v-if="q.team.active">
               <header class="cp-card-head">
                 <i class="fas fa-users cp-icon-pink" aria-hidden="true"></i>
@@ -382,14 +382,17 @@ export default {
 }
 @media (max-width: 720px) {
   .cp-grid { grid-template-columns: 1fr; }
-  .cp-hero { padding: 30px 22px; min-height: 260px; background-image: var(--hero-bg-m); background-position: 70% center; }
+  .cp-hero { padding: 22px 20px; min-height: 170px; border-radius: 18px; background-image: var(--hero-bg-m); background-position: 70% center; }
   .cp-hero::before { background: linear-gradient(180deg, rgba(8,12,20,.85), rgba(8,12,20,.35)); }
-  .cp-hero-title { font-size: 31px; white-space: nowrap; }
-  .cp-hero-head { display: flex; align-items: center; gap: 12px; }
-  .cp-hero-head .cp-hero-icon { margin-bottom: 0; font-size: 30px; }
-  .cp-hero-desc { font-size: 21px; }
-  .cp-hero-period { font-size: 16px; }
+  .cp-hero-title { font-size: 27px; white-space: nowrap; }
+  .cp-hero-head { display: flex; align-items: center; gap: 10px; }
+  .cp-hero-head .cp-hero-icon { margin-bottom: 0; font-size: 25px; }
+  .cp-hero-desc { font-size: 17px; margin-top: 4px; }
+  .cp-hero-line { width: 66px; height: 3px; margin: 14px 0 10px; }
+  .cp-hero-period { font-size: 14px; line-height: 1.35; }
   .cp-section-title { font-size: 27px; }
   .cp-card { min-height: 0; }
+  .cp-grid--swap .cp-card--team { order: -1; }
+  .cp-grid--swap .cp-card--silver { order: 1; }
 }
 </style>
