@@ -56,12 +56,10 @@
               </div>
 
               <div class="cp-divider"></div>
-              <p class="cp-promo">
-                Promoción del mes<br />
-                <strong :class="q.firstSilver.promotionAcquired ? 'cp-ok' : 'cp-pending'">
-                  {{ q.firstSilver.promotionCount }} de 1 · {{ q.firstSilver.promotionAcquired ? 'Completada' : 'Pendiente' }}
-                </strong>
-              </p>
+              <div class="cp-promo-row">
+                <span>Promociones del mes</span>
+                <span><b :class="{ 'cp-ok': promotions.completed }">{{ promotions.current }}</b> / {{ promotions.target }}</span>
+              </div>
               <p v-if="q.firstSilver.completed" class="cp-qualified">
                 <i class="fas fa-check-circle"></i> Ya calificaste al viaje a Paracas
               </p>
@@ -86,7 +84,7 @@
                 <div class="cp-bar-label">
                   <span>{{ row.label }}</span>
                   <span v-if="row.activeText" class="cp-ok">{{ row.activeText }}</span>
-                  <span v-else><b>{{ formatNum(row.current) }}</b> de {{ formatNum(row.target) }}{{ row.unit }}</span>
+                  <span v-else><b>{{ formatNum(row.current) }}</b> / {{ formatNum(row.target) }}{{ row.unit }}</span>
                 </div>
                 <div class="cp-bar">
                   <div class="cp-bar-fill" :style="{ width: (row.activeText ? 100 : pct(row.current, row.target)) + '%' }"></div>
@@ -135,6 +133,11 @@
               <div class="cp-bar-label cp-team-foot">
                 <span><b class="cp-dark">{{ formatNum(q.team.current) }}</b> / {{ formatNum(q.team.goal) }} pts</span>
                 <span v-if="q.team.missing > 0" class="cp-pink">Te faltan <b>{{ formatNum(q.team.missing) }} pts</b></span>
+              </div>
+              <div class="cp-divider"></div>
+              <div class="cp-promo-row">
+                <span>Promociones del mes</span>
+                <span><b :class="{ 'cp-ok': promotions.completed }">{{ promotions.current }}</b> / {{ promotions.target }}</span>
               </div>
               <p v-if="q.team.completed" class="cp-qualified">
                 <i class="fas fa-check-circle"></i> Ya calificaste al viaje a Paracas
@@ -198,10 +201,17 @@ export default {
       const p = this.q.personal;
       const f = p.first;
       return [
-        { key: "first", label: "Activación", current: f.current, target: f.target, unit: " puntos", activeText: f.active ? "Activo" : "" },
+        { key: "first", label: "Activación", current: f.current, target: f.target, unit: " pts", activeText: f.active ? "Activo" : "" },
         { key: "products", label: "Productos adicionales", current: p.products.current, target: p.products.target, unit: "" },
-        { key: "promotions", label: "Promociones del mes", current: p.promotions.current, target: p.promotions.target, unit: "" },
+        { key: "promotions", label: "Promociones", current: Math.min(p.promotions.current, p.promotions.target), target: p.promotions.target, unit: "" },
       ];
+    },
+    // Requisito único de promociones del mes (mismo en las tres tarjetas)
+    promotions() {
+      const fromServer = (this.q.firstSilver && this.q.firstSilver.promotions) || (this.q.team && this.q.team.promotions);
+      if (fromServer) return fromServer;
+      const p = this.q.personal.promotions;
+      return { current: Math.min(p.current, p.target), target: p.target, completed: p.current >= p.target };
     },
   },
   async created() {
@@ -323,6 +333,9 @@ export default {
 
 .cp-divider { height: 1px; background: #e8e8e8; margin: 4px 0 16px; }
 .cp-promo { text-align: center; margin: 0 0 20px; color: var(--ink); font-size: 18px; }
+.cp-promo-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 18px; font-size: 17px; color: var(--ink); }
+.cp-promo-row b { color: var(--pink); font-weight: 800; }
+.cp-promo-row b.cp-ok { color: #1b8a4b; }
 .cp-pending { color: var(--pink); font-weight: 800; }
 .cp-ok { color: #1b8a4b; font-weight: 800; }
 
