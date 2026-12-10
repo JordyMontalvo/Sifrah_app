@@ -81,13 +81,22 @@
 
             <div class="cp-bars">
               <div class="cp-bar-row" v-for="row in personalRows" :key="row.key">
-                <div class="cp-bar-label">
+                <template v-if="row.key === 'products'">
+                  <h4 class="cp-points-title">{{ row.label }}</h4>
+                  <p class="cp-points-goal">Meta: {{ formatNum(row.target) }} puntos (aprox. {{ approxProducts(row.target) }})</p>
+                </template>
+                <div class="cp-bar-label" v-else>
                   <span>{{ row.label }}</span>
                   <span v-if="row.activeText" class="cp-ok">{{ row.activeText }}</span>
                   <span v-else><b>{{ formatNum(row.current) }}</b> / {{ formatNum(row.target) }}{{ row.unit }}</span>
                 </div>
                 <div class="cp-bar">
                   <div class="cp-bar-fill" :style="{ width: (row.activeText ? 100 : pct(row.current, row.target)) + '%' }"></div>
+                </div>
+                <div class="cp-points-info" v-if="row.key === 'products'">
+                  <p>Avance: {{ formatNum(row.current) }} puntos (aprox. {{ approxProducts(row.current) }})</p>
+                  <p v-if="row.current < row.target">Te faltan {{ formatNum(row.target - row.current) }} puntos</p>
+                  <p v-else class="cp-ok">¡Meta de puntos cumplida!</p>
                 </div>
               </div>
             </div>
@@ -202,7 +211,7 @@ export default {
       const f = p.first;
       return [
         { key: "first", label: "Activación", current: f.current, target: f.target, unit: " pts", activeText: f.active ? "Activo" : "" },
-        { key: "products", label: "Puntos acumulados", current: p.products.current, target: p.products.target, unit: " pts" },
+        { key: "products", label: "Puntos adicionales", current: p.products.current, target: p.products.target, unit: " pts" },
         { key: "promotions", label: "Promociones", current: Math.min(p.promotions.current, p.promotions.target), target: p.promotions.target, unit: "" },
       ];
     },
@@ -232,6 +241,11 @@ export default {
     }
   },
   methods: {
+    // Referencia para el socio: un producto equivale a unos 40 puntos.
+    approxProducts(points) {
+      const n = Math.round((Number(points) || 0) / 4) / 10;
+      return `${String(n).replace(".", ",")} ${n === 1 ? "producto" : "productos"}`;
+    },
     formatNum(n) {
       return Number(n || 0).toLocaleString("en-US");
     },
@@ -354,6 +368,10 @@ export default {
 .cp-bar-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; color: var(--ink); margin-bottom: 10px; font-weight: 600; }
 .cp-bar-label span:last-child { font-weight: 400; }
 .cp-bar-label b { color: var(--pink); font-weight: 800; }
+.cp-points-title { font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 2px; }
+.cp-points-goal { font-size: 17px; color: var(--ink); margin: 0 0 10px; }
+.cp-points-info { margin-top: 10px; font-size: 16px; line-height: 1.5; color: #75757f; }
+.cp-points-info p { margin: 0; }
 .cp-bar { position: relative; height: 18px; background: #e9e9ec; border-radius: 999px; overflow: hidden; }
 .cp-bar--lg { height: 28px; margin-top: 16px; }
 .cp-bar-fill {
