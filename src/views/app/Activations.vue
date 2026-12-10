@@ -488,7 +488,10 @@ export default {
         }
       }
 
-      this.activations = activationsList;
+      // Para el socio, una compra anulada se muestra igual que una rechazada.
+      this.activations = activationsList.map((a) =>
+        a.status === "cancelled" ? { ...a, status: "rejected" } : a
+      );
     } catch (e) {
       console.error(e);
     } finally {
