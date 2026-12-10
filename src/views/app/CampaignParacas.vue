@@ -202,7 +202,7 @@ export default {
       const f = p.first;
       return [
         { key: "first", label: "Activación", current: f.current, target: f.target, unit: " pts", activeText: f.active ? "Activo" : "" },
-        { key: "products", label: "Productos adicionales", current: p.products.current, target: p.products.target, unit: "" },
+        { key: "products", label: "Puntos acumulados", current: p.products.current, target: p.products.target, unit: " pts" },
         { key: "promotions", label: "Promociones", current: Math.min(p.promotions.current, p.promotions.target), target: p.promotions.target, unit: "" },
       ];
     },
