@@ -94,7 +94,7 @@
                   <div class="cp-bar-fill" :style="{ width: (row.activeText ? 100 : pct(row.current, row.target)) + '%' }"></div>
                 </div>
                 <div class="cp-points-info" v-if="row.key === 'products'">
-                  <p>Avance: {{ formatNum(row.current) }} puntos (aprox. {{ approxProducts(row.current) }})</p>
+                  <p>Avance: {{ formatNum(row.current) }} / {{ formatNum(row.target) }} pts (aprox. {{ approxProducts(row.current) }})</p>
                   <p v-if="row.current < row.target">Te faltan {{ formatNum(row.target - row.current) }} puntos</p>
                   <p v-else class="cp-ok">¡Meta de puntos cumplida!</p>
                 </div>
