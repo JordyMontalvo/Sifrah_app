@@ -82,7 +82,7 @@
             <div class="cp-bars">
               <div class="cp-bar-row" v-for="row in personalRows" :key="row.key">
                 <template v-if="row.key === 'products'">
-                  <h4 class="cp-points-title">{{ row.label }}</h4>
+                  <div class="cp-bar-label cp-points-title">{{ row.label }}</div>
                   <p class="cp-points-goal">Meta: {{ formatNum(row.target) }} puntos (aprox. {{ approxProducts(row.target) }})</p>
                 </template>
                 <div class="cp-bar-label" v-else>
@@ -368,8 +368,8 @@ export default {
 .cp-bar-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; color: var(--ink); margin-bottom: 10px; font-weight: 600; }
 .cp-bar-label span:last-child { font-weight: 400; }
 .cp-bar-label b { color: var(--pink); font-weight: 800; }
-.cp-points-title { font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 2px; }
-.cp-points-goal { font-size: 17px; color: var(--ink); margin: 0 0 10px; }
+.cp-points-title { margin-bottom: 2px; }
+.cp-points-goal { font-size: 16px;color: var(--ink); margin: 0 0 10px; }
 .cp-points-info { margin-top: 10px; font-size: 16px; line-height: 1.5; color: #75757f; }
 .cp-points-info p { margin: 0; }
 .cp-bar { position: relative; height: 18px; background: #e9e9ec; border-radius: 999px; overflow: hidden; }
