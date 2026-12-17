@@ -25,7 +25,7 @@
         <!-- Header con título y barra de puntos -->
         <div class="store-header">
           <!-- Título principal de la tienda -->
-          <h1 class="store-title">Tienda Sifrah</h1>
+          <h1 class="store-title">Tienda <span class="store-title-brand">Sifrah</span></h1>
 
           <!-- Barra de puntos del usuario -->
           <div class="points-bar">
@@ -85,17 +85,17 @@
         <!-- Filtros de búsqueda para móviles - Solo visible en móviles -->
         <div class="mobile-catalog-filters">
           <div class="search-filter">
-            <i class="fas fa-search search-icon"></i>
-            <input 
-              v-model="searchTerm" 
-              type="text" 
-              placeholder="Búsqueda..." 
+            <input
+              v-model="searchTerm"
+              type="search"
+              placeholder="Buscar productos"
+              aria-label="Buscar productos"
               class="search-input"
             />
           </div>
           
           <div class="category-filters">
-            <div class="category-buttons">
+            <div class="category-buttons" v-drag-scroll>
               <button 
                 @click="clearAllFilters"
                 class="clear-filters-btn"
@@ -222,108 +222,55 @@
                     </span>
                   </div>
 
-                  <!-- Grid unificado: promociones primero, luego catálogo -->
-                  <div class="products-catalog-grid">
-                    <div class="products-count-indicator">
-                      <span>Mostrando {{ filteredCatalogProducts.length }} de {{ products.length }} productos</span>
-                      <span v-if="searchTerm || (selectedCategories.length > 0 && !selectedCategories.includes('Todos'))" class="filter-active">
-                        (filtros activos)
+                  <!-- Promociones del mes -->
+                  <section v-if="promotionCatalogProducts.length" class="store-section">
+                    <header class="store-section__header">
+                      <h3 class="store-section__title">Promociones del mes</h3>
+                    </header>
+                    <div class="store-grid">
+                      <product-card
+                        v-for="product in promotionCatalogProducts"
+                        :key="product.id"
+                        :product="product"
+                        :price="getProductPrice(product)"
+                        :quantity="getProductQuantity(product)"
+                        promotion
+                        :locked="getProductQuantity(product) === 0 && maxQtyForProduct(product) <= 0"
+                        :max-reached="getProductQuantity(product) >= maxQtyForProduct(product)"
+                        @open="openProductModal(product)"
+                        @requirements="openProductModal(product)"
+                        @add="addToCart(product)"
+                        @increase="increaseQuantity(product)"
+                        @decrease="decreaseQuantity(product)"
+                      />
+                    </div>
+                  </section>
+
+                  <!-- Catálogo -->
+                  <section class="store-section">
+                    <header class="store-section__header">
+                      <h3 class="store-section__title">Catálogo</h3>
+                      <span class="store-section__count">
+                        {{ regularCatalogProducts.length }}
+                        {{ regularCatalogProducts.length === 1 ? 'producto' : 'productos' }}
                       </span>
+                    </header>
+                    <div v-if="regularCatalogProducts.length" class="store-grid">
+                      <product-card
+                        v-for="product in regularCatalogProducts"
+                        :key="product.id"
+                        :product="product"
+                        :price="getProductPrice(product)"
+                        :quantity="getProductQuantity(product)"
+                        @open="openProductModal(product)"
+                        @add="addToCart(product)"
+                        @increase="increaseQuantity(product)"
+                        @decrease="decreaseQuantity(product)"
+                      />
                     </div>
-                    
-                    <div 
-                      v-for="(product, i) in filteredCatalogProducts" 
-                      :key="product.id || i"
-                      class="product-catalog-card"
-                      :class="{
-                        'product-catalog-card--promo': isPromotionProduct(product),
-                        'product-catalog-card--promo-locked': isPromotionProduct(product) && maxQtyForProduct(product) <= 0,
-                      }"
-                      @click="openProductModal(product)"
-                    >
-                      <div class="card-corner"></div>
 
-                      <div
-                        v-if="isPromotionProduct(product)"
-                        class="promotion-label"
-                        :class="{ 'promotion-label--locked': maxQtyForProduct(product) <= 0 }"
-                      >
-                        Promoción
-                      </div>
-                      <div v-else class="points-badge">
-                        <i class="fas fa-star"></i>
-                        {{ product.points }} pts
-                      </div>
-
-                      <div
-                        v-if="isPromotionProduct(product)"
-                        class="stock-badge"
-                        :class="{ 'stock-badge--locked': maxQtyForProduct(product) <= 0 }"
-                      >
-                        Disponibles: {{ maxQtyForProduct(product) }}
-                      </div>
-                      <div
-                        v-if="isPromotionProduct(product) && promotionBlocksForProduct(product) <= 0"
-                        class="promotion-requirement"
-                      >
-                        Se habilita con {{ promotionRequiredFor(product) }} pts de reconsumo
-                      </div>
-                      
-                      <div class="product-image-container">
-                        <img
-                          :src="product.img"
-                          :alt="product.name"
-                          class="product-catalog-img"
-                        />
-                      </div>
-                      
-                      <div class="product-catalog-info">
-                        <h4 class="product-catalog-name">{{ product.name }}</h4>
-                        <div class="product-catalog-info-text">
-                          {{ product.subdescription || '\u00a0' }}
-                        </div>
-                        <div class="product-catalog-price">
-                          <template v-if="isPromotionProduct(product)">
-                            Precio: <span class="price-amount">S/ {{ getProductPrice(product) }}</span>
-                          </template>
-                          <template v-else>
-                            Precio Socio: <span class="price-amount">S/ {{ getProductPrice(product) }}</span>
-                          </template>
-                        </div>
-                      </div>
-                      
-                      <div v-if="getProductQuantity(product) > 0" class="product-quantity-controls">
-                        <button 
-                          @click.stop="decreaseQuantity(product)"
-                          class="qty-control-btn"
-                        >
-                          -
-                        </button>
-                        <span class="quantity-display">
-                          {{ getProductQuantity(product) }}
-                        </span>
-                        <button 
-                          @click.stop="increaseQuantity(product)"
-                          class="qty-control-btn"
-                          :disabled="isPromotionProduct(product) && getProductQuantity(product) >= maxQtyForProduct(product)"
-                        >
-                          +
-                        </button>
-                      </div>
-                      
-                      <div v-else class="add-to-cart-container">
-                        <button 
-                          @click.stop="addToCart(product)"
-                          class="add-to-cart-btn"
-                        >
-                          <i class="fas fa-shopping-cart"></i>
-                          Agregar
-                        </button>
-                      </div>
-                    </div>
-                    
                     <!-- Mensaje cuando no hay productos que coincidan con los filtros -->
-                    <div v-if="filteredCatalogProducts.length === 0 && !loading" class="no-products-message">
+                    <div v-else-if="!loading" class="no-products-message">
                       <i class="fas fa-search"></i>
                       <h4>No se encontraron productos</h4>
                       <p>No hay productos que coincidan con los filtros seleccionados.</p>
@@ -331,7 +278,7 @@
                         <i class="fas fa-times"></i> Limpiar filtros
                       </button>
                     </div>
-                  </div>
+                  </section>
                 </div>
               </div>
             </div>
@@ -452,7 +399,23 @@
               <div class="product-modal-info">
                 <div class="modal-product-price">S/ {{ getProductPrice(selectedProduct) }}</div>
                 <div class="modal-product-points">{{ selectedProduct.points }} pts</div>
-                
+
+                <div
+                  v-if="isPromotionProduct(selectedProduct)"
+                  class="promotion-requirements"
+                  :class="{ 'promotion-requirements--locked': maxQtyForProduct(selectedProduct) <= 0 }"
+                >
+                  <h4>
+                    <i
+                      class="fas"
+                      :class="maxQtyForProduct(selectedProduct) <= 0 ? 'fa-lock' : 'fa-lock-open'"
+                      aria-hidden="true"
+                    ></i>
+                    Requisitos
+                  </h4>
+                  <p>{{ promotionRequirementMessage(selectedProduct) }}</p>
+                </div>
+
                 <div class="product-description">
                   <h4>Descripción:</h4>
                   <p>{{ getProductDescription(selectedProduct) }}</p>
@@ -463,8 +426,24 @@
         </div>
       </div>
 
-      <!-- Interfaz del carrito detallado (pegada a la derecha) -->
-      <div v-if="showCartDetailModal" class="cart-detail-interface">
+      <!-- Carrito a pantalla completa (móvil) -->
+      <mobile-cart
+        v-if="showCartDetailModal && isMobileViewport"
+        :items="cartItems"
+        :price-of="getProductPrice"
+        :is-max-reached="isCartItemMaxReached"
+        :items-count="cartItemsTotal"
+        :points="cartPoints"
+        :total="cartTotal"
+        @close="closeCartDetailModal"
+        @increase="increaseQuantity"
+        @decrease="decreaseQuantity"
+        @remove="removeFromCart"
+        @checkout="goToCheckout"
+      />
+
+      <!-- Interfaz del carrito detallado (escritorio, pegada a la derecha) -->
+      <div v-else-if="showCartDetailModal" class="cart-detail-interface">
         <div class="cart-detail-interface-content">
 
           <div class="cart-detail-header">
@@ -562,10 +541,20 @@ import App from "@/views/layouts/App";
 import api from "@/api";
 import lib from "@/lib";
 import axios from "axios";
+import dragScroll from "@/directives/dragScroll";
+import ProductCard from "@/components/store/ProductCard";
+import MobileCart from "@/components/store/MobileCart";
+import mobileViewport from "@/mixins/mobileViewport";
 
 export default {
+  mixins: [mobileViewport],
   components: {
     App,
+    ProductCard,
+    MobileCart,
+  },
+  directives: {
+    dragScroll,
   },
   data() {
     return {
@@ -804,6 +793,14 @@ export default {
       });
     },
 
+    promotionCatalogProducts() {
+      return this.filteredCatalogProducts.filter((p) => this.isPromotionProduct(p));
+    },
+
+    regularCatalogProducts() {
+      return this.filteredCatalogProducts.filter((p) => !this.isPromotionProduct(p));
+    },
+
     cartTotal() {
       return this.cartItems.reduce((sum, item) => sum + this.getProductPrice(item) * item.total, 0);
     },
@@ -977,6 +974,11 @@ export default {
   },
 
   methods: {
+    /** Promoción que ya llegó a su cupo: el carrito desactiva su «+». */
+    isCartItemMaxReached(item) {
+      return this.isPromotionProduct(item) && Number(item.total) >= this.maxQtyForProduct(item);
+    },
+
     isPromotionProduct(product) {
       if (!product) return false;
       return (
@@ -1069,6 +1071,24 @@ export default {
         return Math.max(0, totalAllowed - purchased);
       }
       return 10;
+    },
+
+    /** Explica al usuario qué le falta (o qué tiene) para comprar una promoción. */
+    promotionRequirementMessage(product) {
+      const required = this.promotionRequiredFor(product);
+      const projected = Math.max(0, Number(this.promotionProjectedPoints) || 0);
+      const available = this.maxQtyForProduct(product);
+
+      if (this.promotionBlocksForProduct(product) <= 0) {
+        const missing = Math.max(0, required - projected);
+        return `Se habilita al afiliarte este mes o al llegar a ${required} pts de reconsumo ` +
+          `(acumulado + carrito). Llevas ${projected} pts: te faltan ${missing} pts.`;
+      }
+      if (available <= 0) {
+        const missing = required - (projected % required);
+        return `Ya usaste tus cupos de esta promoción. Suma ${missing} pts más de reconsumo para habilitar otro.`;
+      }
+      return `Tienes ${available} ${available === 1 ? 'unidad disponible' : 'unidades disponibles'} de esta promoción.`;
     },
 
     normalizeCategory(category) {

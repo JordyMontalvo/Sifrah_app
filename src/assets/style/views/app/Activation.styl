@@ -4000,47 +4000,40 @@
   /* Mostrar los filtros móviles solo en móviles */
   .mobile-catalog-filters {
     display: block;
-    padding: 12px 15px;
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    border: 1px solid #f0f0f0;
-    margin: 15px 0;
+    margin: 10px 0 15px;
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
   }
-  
+
   /* Estilos para los elementos dentro de los filtros móviles */
   .mobile-catalog-filters .search-filter {
-    margin-bottom: 12px;
-    position: relative;
+    margin-bottom: 10px;
   }
-  
+
   .mobile-catalog-filters .search-input {
     width: 100%;
-    padding: 12px 16px 12px 44px;
-    border: 2px solid #e0e0e0;
-    border-radius: 25px;
-    font-size: 0.9rem;
-    background: #f8f9fa;
-    transition: all 0.3s ease;
+    box-sizing: border-box;
+    padding: 11px 14px;
+    border: 1px solid #ece4e9;
+    border-radius: 10px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.95rem;
+    color: #333;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  
+
+  .mobile-catalog-filters .search-input::placeholder {
+    color: #8a8a8a;
+  }
+
   .mobile-catalog-filters .search-input:focus {
     outline: none;
-    border-color: #e91e63;
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+    border-color: #f48fb1;
+    box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.12);
   }
-  
-  .mobile-catalog-filters .search-icon {
-    position: absolute;
-    left: 16px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #666;
-    font-size: 1rem;
-    z-index: 1;
-  }
-  
+
   .mobile-catalog-filters .category-filters {
     width: 100%;
   }
@@ -4053,6 +4046,7 @@
     overflow-x: auto;
     padding-bottom: 0;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain; /* El gesto horizontal no pasa a la página (atrás/adelante) */
     /* Ocultar scrollbar pero mantener funcionalidad */
     scrollbar-width: none; /* Firefox */
     -ms-overflow-style: none; /* Internet Explorer 10+ */
@@ -4061,26 +4055,44 @@
   .mobile-catalog-filters .category-buttons::-webkit-scrollbar {
     display: none; /* Chrome, Safari, Edge */
   }
+
+  /* Con ratón la fila se arrastra (v-drag-scroll) */
+  @media (hover: hover) and (pointer: fine) {
+    .mobile-catalog-filters .category-buttons {
+      cursor: grab;
+    }
+  }
+
+  .mobile-catalog-filters .category-buttons.is-drag-scrolling {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .mobile-catalog-filters .category-buttons.is-drag-scrolling .category-btn {
+    cursor: grabbing;
+  }
   
   .mobile-catalog-filters .category-btn {
-    padding: 10px 18px;
-    border: 2px solid #e0e0e0;
+    padding: 6px 14px;
+    border: 1px solid #e6dee3;
     background: #fff;
-    border-radius: 25px;
+    border-radius: 999px;
+    font: inherit;
     font-size: 0.85rem;
-    font-weight: 600;
-    color: #666;
+    font-weight: 500;
+    color: #333;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     white-space: nowrap;
     flex-shrink: 0;
     min-width: fit-content;
   }
-  
+
   .mobile-catalog-filters .category-btn.active {
-    background: #e91e63;
-    border-color: #e91e63;
-    color: #fff;
+    background: #fce4ec;
+    border-color: #f8bbd0;
+    color: #ad1457;
+    font-weight: 700;
   }
   
   .mobile-catalog-filters .clear-filters-btn {
@@ -4586,13 +4598,12 @@
   }
 }
 
-/* Media queries para dispositivos móviles - Banner izquierdo arriba, derecho abajo */
+/* Media queries para dispositivos móviles - Solo el banner principal */
 @media (max-width: 767px) {
   .banners-grid-wrapper {
     display: grid;
     grid-template-columns: 1fr; /* Una sola columna en móvil */
-    grid-template-rows: auto auto; /* Banner izquierdo arriba, derecho abajo */
-    gap: 6px; /* Separación reducida entre banner izquierdo y derecho */
+    grid-template-rows: auto; /* Una sola fila: los banners secundarios se ocultan en móvil */
   }
   
   .banner-left {
@@ -4602,13 +4613,9 @@
 /* Altura reducida para mejor proporción en móvil */
   }
   
+  /* En móvil solo se muestra el banner principal: se ocultan los 3 de la segunda fila */
   .banner-right-with-center {
-    grid-column: 1;
-    grid-row: 2;
-    display: grid;
-    grid-template-columns: 1fr 1fr; /* Banners del centro y derecho lado a lado en móvil */
-    gap: 8px;
-    width: 100%; /* Separación reducida para crear menos espacio visual */
+    display: none;
   }
   
   .banner-center-column {
@@ -4683,20 +4690,43 @@
     align-items: center;
     margin-bottom: 15px;
     gap: 15px;
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
   }
-  
+
+  /* Título: «Tienda» oscuro + «SIFRAH» rosa, igual que en escritorio */
   .store-title {
-    font-size: 2rem;
+    font-family: inherit;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.3px;
+    color: #1a1a1a;
     text-align: left;
     margin: 0;
     flex: 1;
   }
-  
+
+  .store-title-brand {
+    color: #e91e63;
+    text-transform: uppercase;
+  }
+
+  /* Puntos como etiqueta suave en lugar de la pastilla con degradado */
   .points-bar {
-    padding: 8px 15px;
-    font-size: 0.9rem;
+    gap: 4px;
+    padding: 5px 10px;
     margin: 0;
     flex-shrink: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #e91e63;
+    background: #fce4ec;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+
+  .points-icon {
+    display: none;
   }
   
   .productos-compras-section {
@@ -4719,20 +4749,6 @@
     align-items: center;
     margin-bottom: 10px;
     gap: 10px;
-  }
-  
-  .store-title {
-    font-size: 1.8rem;
-    margin: 0;
-    text-align: left;
-    flex: 1;
-  }
-  
-  .points-bar {
-    padding: 6px 12px;
-    font-size: 0.8rem;
-    margin: 0;
-    flex-shrink: 0;
   }
   
   .productos-compras-section {
@@ -5274,4 +5290,84 @@
 // Clase para deshabilitar scroll cuando el modal está abierto
 body.modal-open {
   overflow: hidden;
+}
+
+/* ===== Secciones de la tienda: «Promociones del mes» y «Catálogo» ===== */
+.store-section {
+  margin-bottom: 24px;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.store-section__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.store-section__title {
+  margin: 0;
+  color: #1a1a1a;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.store-section__count {
+  color: #6b6b6b;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* Móvil: 2 columnas fijas. Desde tablet: como máximo 4 columnas (igual que el
+   catálogo anterior) y menos si el espacio no alcanza para cards de 160px. */
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* @css: Stylus tiene su propia max() y alteraría la función max() de CSS */
+@css {
+  @media (min-width: 768px) {
+    .store-grid {
+      --store-grid-gap: 16px;
+      gap: var(--store-grid-gap);
+      grid-template-columns: repeat(
+        auto-fill,
+        minmax(max(160px, calc((100% - 3 * var(--store-grid-gap)) / 4)), 1fr)
+      );
+    }
+  }
+}
+
+/* Requisitos de la promoción dentro del modal de producto */
+.promotion-requirements {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #c8e6c9;
+  border-radius: 10px;
+  background: #f1f8f2;
+  color: #2e5e33;
+}
+
+.promotion-requirements--locked {
+  border-color: #f8bbd0;
+  background: #fdf0f5;
+  color: #ad1457;
+}
+
+.promotion-requirements h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.promotion-requirements p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
