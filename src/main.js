@@ -47,10 +47,20 @@ Sentry.init({
 });
 
 
+// ¿Es el componente de página que monta el router (no uno interno, como una tarjeta)?
+function isRouteComponent(vm) {
+  if (!vm.$route) return false;
+  return vm.$route.matched.some((record) => Object.values(record.instances).includes(vm));
+}
+
 // Global Mixin para logout y scroll
 Vue.mixin({
   mounted() {
-    // Scroll hacia arriba cuando se monta cualquier componente
+    // Scroll hacia arriba solo al montar una página. Los componentes internos
+    // (p. ej. el selector de cantidad al agregar un producto) se montan con la
+    // página ya en uso y no deben mover el scroll.
+    if (!isRouteComponent(this)) return;
+
     this.scrollToTop();
     
     // Scroll adicional después de que el DOM esté completamente cargado
@@ -155,7 +165,8 @@ Vue.mixin({
   watch: {
     '$route': {
       handler(to, from) {
-        // Scroll hacia arriba cuando cambia la ruta
+        // Scroll hacia arriba cuando cambia la ruta (una sola vez, desde la página)
+        if (!isRouteComponent(this)) return;
         this.$nextTick(() => {
           setTimeout(() => {
             this.scrollToTop();

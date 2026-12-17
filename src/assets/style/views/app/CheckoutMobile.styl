@@ -169,6 +169,28 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
   }
 }
 
+.m-checkout-steps__check {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.m-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .m-checkout-steps__item.is-done .m-checkout-steps__dot {
   border-color: $m-pink-border;
   background: $m-pink-soft;
@@ -271,6 +293,21 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
 // Contenido existente de cada paso, en tarjetas limpias
 // ---------------------------------------------------------------------------
 .checkout-unified-wrapper.is-mobile {
+  .boleta-fields .form-group label {
+    color: $m-ink;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .boleta-fields .form-group {
+    margin-bottom: 0;
+  }
+
+  .boleta-fields input[type="text"] {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
   .delivery-options,
   .proof-section {
     margin: 0;
@@ -299,10 +336,8 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
     margin: 0;
   }
 
-  .pickup-form,
   .delivery-form,
   .proof-form,
-  .map-and-location-container,
   .delivery-data-card,
   .voucher-data-card,
   .payment-card {
@@ -315,20 +350,12 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
   }
 
   // Sin las decoraciones de escritorio (franja y degradado de esquina)
-  .pickup-form::before,
-  .pickup-form::after,
   .delivery-form::before,
   .delivery-form::after {
     content: none;
   }
 
-  .pickup-section {
-    margin: 0;
-  }
-
-  .pickup-section h4,
-  .delivery-form .form-section h4,
-  .section-header h3 {
+  .delivery-form .form-section h4 {
     margin: 0 0 10px;
     padding: 0;
     border: 0;
@@ -431,56 +458,6 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
 // ---------------------------------------------------------------------------
 .m-summary {
   margin: 0 16px 16px;
-  border: 1px solid $m-border;
-  border-radius: 14px;
-  background: #fff;
-  overflow: hidden;
-}
-
-.m-summary__toggle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 0 16px;
-  border: 0;
-  background: transparent;
-  color: $m-ink;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid $m-pink;
-    outline-offset: -2px;
-    border-radius: 14px;
-  }
-}
-
-.m-summary__icon {
-  color: $m-pink-dark;
-}
-
-.m-summary__title {
-  flex: 1;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.m-summary__chevron {
-  width: 20px;
-  height: 20px;
-  transition: transform 0.2s ease;
-}
-
-.m-summary__toggle[aria-expanded="true"] .m-summary__chevron {
-  transform: rotate(180deg);
-}
-
-.m-summary__panel {
-  padding: 14px 14px 16px;
-  border-top: 1px solid $m-border;
 }
 
 .m-summary__items {
@@ -648,114 +625,73 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
 }
 
 // ---------------------------------------------------------------------------
-// Sede elegida (recojo): una sola tarjeta con datos en lista
+// Punto de recojo elegido (móvil)
 // ---------------------------------------------------------------------------
-.checkout-unified-wrapper.is-mobile {
-  .section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0 0 10px;
+.m-pickup {
+  margin-bottom: 12px;
+}
 
-    h3 {
-      margin: 0;
-    }
-  }
+.m-pickup__heading {
+  margin: 4px 0 8px;
+  color: $m-ink;
+  font-size: 1rem;
+  font-weight: 700;
+}
 
-  // Acción secundaria en texto (p. ej. «Cambiar» sede)
-  .m-link-btn {
-    padding: 6px 4px;
-    border: 0;
-    background: none;
-    color: $m-pink;
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 700;
-    cursor: pointer;
+.m-pickup__card {
+  padding: 14px 16px 16px;
+  border: 1px solid $m-border;
+  border-radius: 14px;
+  background: #fff;
+}
 
-    &:focus-visible {
-      outline: 2px solid $m-pink;
-      outline-offset: 2px;
-      border-radius: 6px;
-    }
-  }
+.m-pickup__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
-  .map-location-vertical {
-    gap: 12px;
-  }
+.m-pickup__pin {
+  width: 20px;
+  height: 20px;
+  color: $m-ink;
+}
 
-  .map-section .map-container.map-link-only {
-    min-height: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
+.m-pickup__name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: $m-ink;
+  font-size: 1rem;
+  font-weight: 700;
+}
 
-    .map-info {
-      padding: 0;
-    }
-  }
+.m-pickup__details {
+  margin-top: 14px;
+}
 
-  .map-location-label {
-    margin-bottom: 2px;
-    color: $m-muted;
-    font-size: 0.8rem;
-    font-weight: 600;
-  }
+// Paso 2: desplegable del despacho elegido
+.m-dispatch__edit {
+  display: block;
+  margin-top: 12px;
+  padding: 4px 0;
+}
 
-  .map-link {
-    color: $m-pink-dark;
-    font-size: 0.85rem;
-    word-break: break-all;
-  }
+// Acción secundaria en texto (p. ej. «Cambiar» sede)
+.m-link-btn {
+  flex-shrink: 0;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: $m-pink-dark;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
 
-  .office-info-section {
-    margin: 0;
-    padding: 12px 0 0;
-    border: 0;
-    border-top: 1px solid $m-border;
-    border-radius: 0;
-    background: none;
-
-    .office-header {
-      margin-bottom: 6px;
-
-      h4 {
-        color: $m-ink;
-        font-size: 0.95rem;
-        font-weight: 700;
-      }
-    }
-
-    .office-details {
-      margin: 0;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: none;
-      box-shadow: none;
-    }
-
-    .office-item {
-      display: block;
-      margin: 0;
-      padding: 6px 0;
-      border: 0;
-      border-radius: 0;
-      background: none;
-
-      .office-label {
-        display: block;
-        margin: 0 0 2px;
-        color: $m-muted;
-        font-size: 0.8rem;
-        font-weight: 600;
-      }
-
-      .office-value {
-        color: $m-ink;
-        font-size: 0.9rem;
-      }
-    }
+  &:focus-visible {
+    outline: 2px solid $m-pink;
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 }

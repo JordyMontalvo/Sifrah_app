@@ -177,33 +177,22 @@
                       aria-hidden="true"
                     ></div>
                     <div
-                      class="cart-button-container-mobile"
+                      class="cart-button-container-mobile cart-button-container-mobile--compact"
                       :class="{ 'is-stuck': mobileCartStuck }"
                       :style="mobileCartStuckStyle"
                     >
-                      <div class="cart-info-left">
-                        <div class="cart-price-info">
-                          <span class="total-price">Monto: S/ {{ cartTotal.toFixed(2) }}</span>
-                          <span class="total-items">Puntos: {{ cartPoints }} pts</span>
-                        </div>
-                      </div>
-                      <button @click="openCartDetailModal" class="cart-square-btn">
-                        <i class="fas fa-shopping-cart"></i>
-                        <span>Ver carrito</span>
-                      </button>
+                      <store-cart-bar
+                        :total="cartTotal"
+                        :points="cartPoints"
+                        :items-count="cartItemsTotal"
+                        @open="openCartDetailModal"
+                      />
                     </div>
                   </div>
 
+                  <!-- Sin aviso general de promoción bloqueada: cada promoción muestra su propio requisito -->
                   <div
-                    v-if="!promotionEligible && hasPromotionProducts"
-                    class="notification is-warning is-light promotions-locked"
-                  >
-                    <strong>Promoción bloqueada:</strong> afíliate este mes o
-                    alcanza {{ promotionRequiredPointsMin }} puntos de reconsumo. Proyección actual:
-                    <strong>{{ promotionProjectedPoints }} pts</strong> (faltan {{ pointsToNextPromotionBlock }} pts para tu 1er cupo).
-                  </div>
-                  <div
-                    v-else-if="promotionEligible && hasPromotionProducts"
+                    v-if="promotionEligible && hasPromotionProducts"
                     class="notification is-success is-light promotions-unlocked"
                     style="margin-bottom: 20px; border-radius: 8px; padding: 0.75rem 1rem; border-left: 4px solid #48c774;"
                   >
@@ -544,6 +533,7 @@ import axios from "axios";
 import dragScroll from "@/directives/dragScroll";
 import ProductCard from "@/components/store/ProductCard";
 import MobileCart from "@/components/store/MobileCart";
+import StoreCartBar from "@/components/store/StoreCartBar";
 import mobileViewport from "@/mixins/mobileViewport";
 import { OPEN_CART_QUERY } from "@/constants/storeRoutes";
 
@@ -553,6 +543,7 @@ export default {
     App,
     ProductCard,
     MobileCart,
+    StoreCartBar,
   },
   directives: {
     dragScroll,

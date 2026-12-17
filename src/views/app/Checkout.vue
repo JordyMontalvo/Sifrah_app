@@ -32,7 +32,13 @@
             :class="{ 'is-active': currentStep === index + 1, 'is-done': currentStep > index + 1 }"
             :aria-current="currentStep === index + 1 ? 'step' : null"
           >
-            <span class="m-checkout-steps__dot">{{ index + 1 }}</span>
+            <span class="m-checkout-steps__dot">
+              <svg v-if="currentStep > index + 1" class="m-checkout-steps__check" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              <template v-else>{{ index + 1 }}</template>
+            </span>
+            <span v-if="currentStep > index + 1" class="m-sr-only">(completado)</span>
             <span class="m-checkout-steps__label">{{ step.label }}</span>
           </li>
         </ol>
@@ -206,7 +212,7 @@
                         name="m-delivery-method"
                         value="pickup"
                         :checked="deliveryMethod === 'pickup'"
-                        @click="onPickupChoice"
+                        @click.prevent="onPickupChoice"
                       />
                       <svg class="m-icon m-choice__icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
@@ -368,13 +374,42 @@
                 </div>
               </div>
 
-              <!-- Ubicación e información de la oficina -->
-              <div v-if="selectedPickupPoint && deliveryMethod === 'pickup'" class="map-and-location-container">
+              <!-- Móvil: punto de recojo elegido -->
+              <section
+                v-if="isMobileViewport && deliveryMethod === 'pickup' && selectedOffice"
+                class="m-pickup"
+                aria-labelledby="m-pickup-title"
+              >
+                <h3 id="m-pickup-title" class="m-pickup__heading">Punto de recojo</h3>
+                <div class="m-pickup__card">
+                  <div class="m-pickup__top">
+                    <svg class="m-icon m-pickup__pin" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+                      <circle cx="12" cy="10" r="2.4" />
+                    </svg>
+                    <p class="m-pickup__name">{{ selectedOfficeDisplay.name }}</p>
+                    <button
+                      type="button"
+                      class="m-link-btn"
+                      aria-label="Cambiar punto de recojo"
+                      @click="showPickupSheet = true"
+                    >
+                      Cambiar
+                    </button>
+                  </div>
+
+                  <pickup-details
+                    class="m-pickup__details"
+                    :details="selectedOfficeDisplay.details"
+                    :map-url="officeMapUrl || ''"
+                  />
+                </div>
+              </section>
+
+              <!-- Ubicación e información de la oficina (escritorio) -->
+              <div v-if="selectedPickupPoint && deliveryMethod === 'pickup' && !isMobileViewport" class="map-and-location-container">
                 <div class="section-header">
-                  <h3>{{ isMobileViewport ? 'Tu sede de recojo' : 'Ubicación en mapa' }}</h3>
-                  <button v-if="isMobileViewport" type="button" class="m-link-btn" @click="showPickupSheet = true">
-                    Cambiar
-                  </button>
+                  <h3>Ubicación en mapa</h3>
                 </div>
 
                 <div class="map-location-vertical">
@@ -437,8 +472,8 @@
             <div v-if="currentStep === 2" class="checkout-step">
               <div class="proof-section">
                 <template v-if="isMobileViewport">
-                  <h2 class="m-checkout-heading">Comprobante de pago</h2>
-                  <p class="m-checkout-lead">Elige entre boleta y factura.</p>
+                  <h2 class="m-checkout-heading">Tipo de comprobante</h2>
+                  <p class="m-checkout-lead">Selecciona el comprobante que necesitas.</p>
 
                   <div class="m-choice-group" role="radiogroup" aria-label="Tipo de comprobante">
                     <label
@@ -503,10 +538,11 @@
                   <!-- Campo de documento (solo para boleta) -->
                   <div v-if="proofData.type === 'boleta'" class="boleta-fields">
                     <div class="form-group">
-                      <label>Documento</label>
-                      <div class="input-with-icon">
-                        <input v-model="proofData.document" type="text" placeholder="Nro. de Documento" @input="onlyNumbers($event, 'proofData.document')" required />
-                        <i class="fas fa-list"></i>
+                      <label for="proof-document">{{ isMobileViewport ? 'Número de documento' : 'Documento' }}</label>
+                      <!-- En móvil sin .input-with-icon: el campo usa el estilo limpio del checkout móvil -->
+                      <div :class="isMobileViewport ? 'm-field' : 'input-with-icon'">
+                        <input id="proof-document" v-model="proofData.document" type="text" inputmode="numeric" placeholder="Nro. de Documento" @input="onlyNumbers($event, 'proofData.document')" required />
+                        <i v-if="!isMobileViewport" class="fas fa-list"></i>
                       </div>
                     </div>
                   </div>
@@ -542,6 +578,24 @@
                 </div>
               </div>
               
+              <!-- Móvil: despacho elegido en el paso 1, para revisarlo o editarlo -->
+              <mobile-accordion
+                v-if="isMobileViewport && dispatchReview"
+                class="m-dispatch"
+                :title="dispatchReview.title"
+                :subtitle="dispatchReview.subtitle"
+              >
+                <template #icon>
+                  <template v-if="deliveryMethod === 'pickup'"><svg class="m-icon" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></svg></template>
+                  <template v-else><svg class="m-icon" viewBox="0 0 24 24"><path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7" /><circle cx="6.5" cy="17" r="1.8" /><circle cx="17" cy="17" r="1.8" /></svg></template>
+                </template>
+
+                <pickup-details :details="dispatchReview.details" :map-url="dispatchReview.mapUrl" />
+                <button type="button" class="m-link-btn m-dispatch__edit" @click="goToStep(1)">
+                  Editar despacho
+                </button>
+              </mobile-accordion>
+
               <!-- Botones de navegación -->
               <div v-if="!isMobileViewport" class="step-actions">
                 <button 
@@ -571,7 +625,15 @@
                     <h3>Datos de Despacho</h3>
                   </div>
                   
-                  <div class="delivery-data-content">
+                  <!-- Móvil: mismo formato que los pasos 1 y 2 (nombres legibles, «Ver en mapa») -->
+                  <pickup-details
+                    v-if="isMobileViewport && dispatchReview"
+                    class="m-confirm-dispatch"
+                    :details="dispatchConfirmDetails"
+                    :map-url="dispatchReview.mapUrl"
+                  />
+
+                  <div v-else class="delivery-data-content">
                     <!-- Información de Pickup -->
                     <div v-if="deliveryMethod === 'pickup' && selectedOffice">
                       <div class="delivery-info-item">
@@ -858,26 +920,13 @@
             </div>
           </div>
 
-          <!-- Móvil: resumen del pedido desplegable -->
-          <section v-if="isMobileViewport" class="m-summary">
-            <button
-              type="button"
-              class="m-summary__toggle"
-              :aria-expanded="String(showMobileSummary)"
-              aria-controls="m-summary-panel"
-              @click="showMobileSummary = !showMobileSummary"
-            >
-              <svg class="m-icon m-summary__icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3" />
-              </svg>
-              <span class="m-summary__title">Resumen del pedido</span>
-              <svg class="m-icon m-summary__chevron" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </button>
+          <!-- Móvil: resumen del pedido desplegable (los totales están en el pie fijo) -->
+          <div v-if="isMobileViewport" class="m-summary">
+            <mobile-accordion :title="currentStep === 1 ? 'Resumen del pedido' : 'Ver resumen del pedido'">
+              <template #icon>
+                <svg class="m-icon" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3" /></svg>
+              </template>
 
-            <div v-show="showMobileSummary" id="m-summary-panel" class="m-summary__panel">
-              <!-- Los totales están siempre visibles en el pie fijo -->
               <ul class="m-summary__items">
                 <li v-for="item in cartItems" :key="item.id" class="m-summary__item">
                   <img class="m-summary__img" :src="item.img" :alt="item.name" />
@@ -900,8 +949,8 @@
                 </svg>
                 Editar en Mi carrito
               </button>
-            </div>
-          </section>
+            </mobile-accordion>
+          </div>
         </div>
       </div>
 
@@ -909,7 +958,7 @@
       <div v-if="isMobileViewport" class="m-checkout-footer">
         <div class="m-checkout-footer__totals">
           <div>
-            <p class="m-checkout-footer__label">{{ hasDeliveryFee ? 'Total a pagar' : 'Subtotal de productos' }}</p>
+            <p class="m-checkout-footer__label">{{ currentStep === 3 || hasDeliveryFee ? 'Total a pagar' : 'Subtotal de productos' }}</p>
             <p class="m-checkout-footer__meta">
               {{ cartItemsTotal }} {{ cartItemsTotal === 1 ? 'producto' : 'productos' }} · {{ formatPoints(cartPoints) }} pts
             </p>
@@ -931,7 +980,7 @@
       <pickup-point-sheet
         v-if="isMobileViewport"
         :open="showPickupSheet"
-        :offices="offices"
+        :offices="pickupSheetOffices"
         :selected-id="selectedPickupPoint"
         @select="onPickupSheetSelect"
         @close="showPickupSheet = false"
@@ -969,7 +1018,16 @@ import axios from "axios";
 import { mapState } from 'vuex';
 import mobileViewport from "@/mixins/mobileViewport";
 import PickupPointSheet from "@/components/checkout/PickupPointSheet";
+import MobileAccordion from "@/components/checkout/MobileAccordion";
+import PickupDetails from "@/components/checkout/PickupDetails";
 import { STORE_PATH, OPEN_CART_QUERY } from "@/constants/storeRoutes";
+import { toTitleCase, formatPhone } from "@/utils/displayFormat";
+
+// Textos de relleno que pone loadOffices cuando falta un dato: no se muestran en móvil
+const OFFICE_PLACEHOLDERS = new Set(["No disponible", "Dirección no disponible", "Horario no disponible"]);
+const hasOfficeValue = (value) => Boolean(value) && !OFFICE_PLACEHOLDERS.has(String(value).trim());
+// Un teléfono mostrable tiene dígitos (la oficina central de respaldo usa "central")
+const hasOfficePhone = (value) => hasOfficeValue(value) && /\d/.test(String(value));
 
 // Pasos del checkout: etiqueta del indicador y título de la barra móvil
 const CHECKOUT_STEPS = Object.freeze([
@@ -989,13 +1047,14 @@ export default {
   components: {
     App,
     PickupPointSheet,
+    MobileAccordion,
+    PickupDetails,
   },
   data() {
     return {
       currentStep: 1,
       checkoutSteps: CHECKOUT_STEPS,
       proofTypeOptions: PROOF_TYPE_OPTIONS,
-      showMobileSummary: false,
       showPickupSheet: false,
       deliveryMethod: 'pickup',
       selectedPickupPoint: '',
@@ -1196,6 +1255,83 @@ export default {
       return false;
     },
     
+    // Sede elegida lista para mostrar en la tarjeta móvil (sin textos de relleno)
+    selectedOfficeDisplay() {
+      const office = this.selectedOffice;
+      if (!office) return { name: "", details: [] };
+      const details = [];
+      if (hasOfficeValue(office.address)) details.push({ label: "Dirección", value: office.address, strong: true });
+      if (hasOfficePhone(office.phone)) details.push({ label: "Teléfono", value: formatPhone(office.phone) });
+      // El horario siempre se muestra: si la sede no lo tiene cargado en el admin, se indica cómo consultarlo
+      details.push({ label: "Horario", value: hasOfficeValue(office.horario) ? office.horario : "Consultar con la oficina" });
+      return { name: toTitleCase(office.name), details };
+    },
+
+    // Sedes para la hoja móvil: nombre legible y sin direcciones de relleno
+    pickupSheetOffices() {
+      return this.offices.map((office) => ({
+        id: office.id,
+        name: toTitleCase(office.name),
+        address: hasOfficeValue(office.address) ? office.address : "",
+      }));
+    },
+
+    // Ubicación de delivery con los nombres que ve el cliente (no los valores internos del select)
+    deliveryLocationLabel() {
+      const { district, province, department } = this.deliveryData;
+      const nameOf = (options, value) => {
+        if (!value) return "";
+        const option = (options || []).find((item) => item.value === value);
+        return option ? option.name : toTitleCase(value);
+      };
+      return [
+        nameOf(this.availableDistricts, district),
+        nameOf(this.availableProvinces, province),
+        nameOf(this.availableDepartments, department),
+      ].filter(Boolean).join(", ");
+    },
+
+    // Despacho elegido en el paso 1, para el desplegable de los pasos siguientes (móvil)
+    dispatchReview() {
+      if (this.deliveryMethod === "pickup") {
+        if (!this.selectedOffice) return null;
+        return {
+          title: "Punto de recojo",
+          subtitle: this.selectedOfficeDisplay.name,
+          details: this.selectedOfficeDisplay.details,
+          mapUrl: this.officeMapUrl || "",
+        };
+      }
+      if (this.deliveryMethod === "delivery") {
+        const data = this.deliveryData;
+        const details = [
+          { label: "Receptor", value: toTitleCase(data.recipientName), strong: true },
+          { label: "Celular", value: formatPhone(data.recipientPhone) },
+          { label: "Ubicación", value: this.deliveryLocationLabel },
+        ];
+        if (this.showAgencyField && data.agency) details.push({ label: "Agencia", value: this.getAgencyName() });
+        return {
+          title: "Delivery",
+          subtitle: toTitleCase(data.recipientName),
+          details: details.filter((detail) => detail.value),
+          mapUrl: "",
+        };
+      }
+      return null;
+    },
+
+    // Paso 3 (móvil): despacho a confirmar, con el dato que identifica la entrega primero
+    dispatchConfirmDetails() {
+      const review = this.dispatchReview;
+      if (!review) return [];
+      if (this.deliveryMethod === "pickup") {
+        return [{ label: "Recojo en", value: review.subtitle, strong: true }, ...review.details];
+      }
+      const [receptor, ...rest] = review.details;
+      const documentRow = this.deliveryData.document ? [{ label: "Documento", value: this.deliveryData.document }] : [];
+      return [receptor, ...documentRow, ...rest].filter(Boolean);
+    },
+
     currentStepInfo() {
       return this.checkoutSteps[this.currentStep - 1] || this.checkoutSteps[0];
     },
@@ -1638,13 +1774,15 @@ export default {
       if (this.$refs.scrollArea) this.$refs.scrollArea.scrollTop = 0;
     },
 
-    // Móvil: tocar «Recojo en sede» (aunque ya esté marcado) abre la lista de sedes
+    // Móvil: tocar «Recojo en sede» (aunque ya esté marcado) abre la lista de sedes.
+    // La opción se marca recién al elegir una sede (el radio no se marca solo: click.prevent),
+    // así cerrar la lista sin elegir no deja «Recojo en sede» marcado y vacío.
     onPickupChoice() {
-      this.selectDeliveryMethod('pickup');
       this.showPickupSheet = true;
     },
 
     onPickupSheetSelect(officeId) {
+      this.selectDeliveryMethod('pickup');
       this.selectedPickupPoint = officeId;
       this.onPickupPointChange();
       this.showPickupSheet = false;
@@ -1657,6 +1795,10 @@ export default {
         return;
       }
       this.$router.push({ path: STORE_PATH, query: { [OPEN_CART_QUERY]: "1" } });
+    },
+
+    goToStep(step) {
+      if (step >= 1 && step < this.currentStep) this.currentStep = step;
     },
 
     onMobileBack() {
@@ -2256,6 +2398,14 @@ export default {
     }
   },
   
+  created() {
+    // En móvil el cliente elige la forma de entrega: no se marca ninguna por defecto
+    // (en escritorio se mantiene «Retira tu compra» preseleccionado)
+    if (this.isMobileViewport) {
+      this.deliveryMethod = '';
+    }
+  },
+
   async mounted() {
     // Asegurar que la página comience desde arriba
     window.scrollTo(0, 0);
