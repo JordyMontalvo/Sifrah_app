@@ -337,10 +337,7 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
   }
 
   .delivery-form,
-  .proof-form,
-  .delivery-data-card,
-  .voucher-data-card,
-  .payment-card {
+  .proof-form {
     margin: 0 0 12px;
     padding: 16px;
     border: 1px solid $m-border;
@@ -381,8 +378,7 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
     margin-bottom: 12px;
   }
 
-  .form-group label,
-  .form-field-simple label {
+  .form-group label {
     display: block;
     margin-bottom: 6px;
     color: #444;
@@ -423,34 +419,183 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
     font-size: 0.85rem;
   }
 
-  // Encabezados rosados de las tarjetas del paso 3, en versión sobria
-  .delivery-data-header,
-  .voucher-data-header,
-  .payment-card-header {
-    margin: 0 0 10px;
-    padding: 0;
-    border-radius: 0;
-    background: none;
+}
 
-    h3 {
-      margin: 0;
-      color: $m-ink;
-      font-size: 1rem;
-      font-weight: 700;
-      text-align: left;
-    }
+// ---------------------------------------------------------------------------
+// Paso 3: forma de pago
+// ---------------------------------------------------------------------------
+.m-pay {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.m-pay__group {
+  display: grid;
+  gap: 10px;
+}
+
+// Opción a todo el ancho, con una línea de detalle bajo el nombre
+.m-pay__option {
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+}
+
+.m-pay__meta {
+  display: block;
+  margin-top: 2px;
+  color: $m-muted;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+// Contenido de la opción elegida
+.m-pay__panel {
+  padding: 14px;
+  border: 1px solid $m-border;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.m-pay__panel-title {
+  margin: 0 0 10px;
+  color: $m-ink;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.m-pay__hint,
+.m-pay__covered,
+.m-pay__note {
+  margin: 0;
+  color: $m-muted;
+  font-size: 0.88rem;
+}
+
+.m-pay__hint strong {
+  color: $m-ink;
+}
+
+.m-pay__covered {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef8f1;
+  color: #1e6b3a;
+  font-weight: 600;
+}
+
+.m-pay__banks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.m-pay__bank {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid $m-border;
+  border-radius: 10px;
+  background: #fff;
+  color: $m-ink;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &.is-selected {
+    border-color: $m-pink;
+    background: $m-pink-soft;
+    color: $m-pink-dark;
   }
 
-  .three-cards-container {
+  &:focus-visible {
+    outline: 2px solid $m-pink;
+    outline-offset: 2px;
+  }
+}
+
+.m-pay__account {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: $m-page;
+}
+
+.m-pay__field {
+  margin-top: 14px;
+
+  > label:not(.m-pay__upload),
+  .m-pay__label {
     display: block;
-    margin: 0;
+    margin-bottom: 6px;
+    color: $m-ink;
+    font-size: 0.88rem;
+    font-weight: 700;
   }
+}
 
-  .error-message,
-  .success-message {
-    margin: 12px 0 0;
-    border-radius: 10px;
-  }
+// Botón para subir la foto: el input de archivo queda oculto pero accesible
+.m-pay__upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1.5px dashed $m-pink-border;
+  border-radius: 10px;
+  background: $m-pink-soft;
+  color: $m-pink-dark;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.m-pay__upload--secondary {
+  border-color: $m-border;
+  background: #fff;
+  color: $m-muted;
+}
+
+.m-pay__field:has(.m-choice__input:focus-visible) .m-pay__upload {
+  outline: 2px solid $m-pink;
+  outline-offset: 2px;
+}
+
+.m-pay__preview {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  margin-top: 10px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.m-pay__izipay {
+  text-align: center;
+}
+
+.m-pay__error,
+.m-pay__success {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.m-pay__error {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.m-pay__success {
+  background: #eef8f1;
+  color: #1e6b3a;
 }
 
 // ---------------------------------------------------------------------------
