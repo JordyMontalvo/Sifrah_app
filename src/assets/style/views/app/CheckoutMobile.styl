@@ -1,0 +1,755 @@
+// Checkout en móvil (< 768px): pantalla completa con barra y pasos arriba,
+// contenido con scroll en medio y total + acción fijos abajo.
+// Todo cuelga de .checkout-unified-wrapper.is-mobile (lo activa el mixin
+// mobileViewport), así el escritorio no se ve afectado y estas reglas ganan
+// por especificidad a las del Checkout.styl sin recurrir a !important.
+
+$m-pink = #d81b60
+$m-pink-dark = #ad1457
+$m-pink-soft = #fdf0f5
+$m-pink-border = #f8bbd0
+$m-ink = #1a1a1a
+$m-muted = #6b6b6b
+$m-border = #ece4e9
+$m-page = #f6f3f6
+$m-bar = #231f24
+$m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif
+
+.m-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// ---------------------------------------------------------------------------
+// Estructura: pantalla completa en tres zonas
+// ---------------------------------------------------------------------------
+.checkout-unified-wrapper.is-mobile {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: $m-page;
+  font-family: $m-font;
+  color: $m-ink;
+
+  .checkout-container {
+    flex: 1;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .checkout-content {
+    display: block;
+    margin: 0;
+  }
+
+  .checkout-process {
+    margin: 0;
+    padding: 20px 16px 8px;
+  }
+
+  .checkout-step {
+    min-height: 0;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Barra superior + indicador de pasos
+// ---------------------------------------------------------------------------
+.m-checkout-top {
+  flex-shrink: 0;
+  background: #fff;
+  border-bottom: 1px solid $m-border;
+}
+
+.m-checkout-bar {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  height: 52px;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: $m-bar;
+  color: #fff;
+}
+
+.m-checkout-bar__title {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.m-checkout-bar__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -6px;
+    border-radius: 10px;
+  }
+}
+
+.m-checkout-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 12px 8px 10px;
+  list-style: none;
+}
+
+.m-checkout-steps__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: $m-muted;
+  font-size: 0.82rem;
+
+  // Conector hacia el paso siguiente, de centro a centro
+  &:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 13px;
+    left: calc(50% + 18px);
+    right: calc(-50% + 18px);
+    height: 2px;
+    border-radius: 2px;
+    background: #e3dbe0;
+  }
+
+  &.is-done::after {
+    background: $m-pink;
+  }
+}
+
+.m-checkout-steps__dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #d9d0d5;
+  border-radius: 50%;
+  background: #fff;
+  color: #555;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.m-checkout-steps__item.is-active {
+  color: $m-pink-dark;
+  font-weight: 700;
+
+  .m-checkout-steps__dot {
+    border-color: $m-pink;
+    background: $m-pink;
+    color: #fff;
+  }
+}
+
+.m-checkout-steps__item.is-done .m-checkout-steps__dot {
+  border-color: $m-pink-border;
+  background: $m-pink-soft;
+  color: $m-pink-dark;
+}
+
+// ---------------------------------------------------------------------------
+// Encabezados de cada paso y opciones tipo tarjeta
+// ---------------------------------------------------------------------------
+.m-checkout-heading {
+  margin: 0 0 4px;
+  color: $m-ink;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+}
+
+.m-checkout-lead {
+  margin: 0 0 14px;
+  color: $m-muted;
+  font-size: 0.95rem;
+}
+
+.m-choice-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.m-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 0 10px;
+  border: 1px solid $m-pink-border;
+  border-radius: 12px;
+  background: $m-pink-soft;
+  color: $m-ink;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &.is-selected {
+    border-color: $m-pink;
+  }
+
+  // Foco del radio nativo (oculto) en la tarjeta, solo al navegar con teclado
+  &:has(.m-choice__input:focus-visible) {
+    outline: 2px solid $m-pink;
+    outline-offset: 2px;
+  }
+}
+
+// Radio nativo accesible pero invisible: la tarjeta es el control visual
+.m-choice__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.m-choice__icon {
+  width: 20px;
+  height: 20px;
+  color: $m-pink-dark;
+}
+
+.m-choice__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-choice__radio {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1.5px solid #b9aeb4;
+  border-radius: 50%;
+  background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.m-choice.is-selected .m-choice__radio {
+  border-color: $m-pink;
+  box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 9px $m-pink;
+}
+
+// ---------------------------------------------------------------------------
+// Contenido existente de cada paso, en tarjetas limpias
+// ---------------------------------------------------------------------------
+.checkout-unified-wrapper.is-mobile {
+  .delivery-options,
+  .proof-section {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  .boleta-fields,
+  .factura-fields {
+    padding: 0;
+  }
+
+  .factura-fields .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+  }
+
+  .pickup-form,
+  .delivery-form,
+  .proof-form,
+  .map-and-location-container,
+  .delivery-data-card,
+  .voucher-data-card,
+  .payment-card {
+    margin: 0 0 12px;
+    padding: 16px;
+    border: 1px solid $m-border;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  // Sin las decoraciones de escritorio (franja y degradado de esquina)
+  .pickup-form::before,
+  .pickup-form::after,
+  .delivery-form::before,
+  .delivery-form::after {
+    content: none;
+  }
+
+  .pickup-section {
+    margin: 0;
+  }
+
+  .pickup-section h4,
+  .delivery-form .form-section h4,
+  .section-header h3 {
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $m-ink;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .delivery-form .form-section {
+    margin-bottom: 16px;
+  }
+
+  .delivery-form .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+  }
+
+  .form-group {
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .form-group label,
+  .form-field-simple label {
+    display: block;
+    margin-bottom: 6px;
+    color: #444;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  input[type="text"],
+  input[type="tel"],
+  select {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 46px;
+    padding: 11px 14px;
+    border: 1px solid $m-border;
+    border-radius: 10px;
+    background-color: #fff;
+    color: #333;
+    font: inherit;
+    font-size: 0.95rem;
+    box-shadow: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus {
+      outline: none;
+      border-color: #f48fb1;
+      box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.12);
+    }
+  }
+
+  .input-with-icon i {
+    color: #b9aeb4;
+  }
+
+  .delivery-note p {
+    margin: 0 0 12px;
+    color: $m-muted;
+    font-size: 0.85rem;
+  }
+
+  // Encabezados rosados de las tarjetas del paso 3, en versión sobria
+  .delivery-data-header,
+  .voucher-data-header,
+  .payment-card-header {
+    margin: 0 0 10px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+
+    h3 {
+      margin: 0;
+      color: $m-ink;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: left;
+    }
+  }
+
+  .three-cards-container {
+    display: block;
+    margin: 0;
+  }
+
+  .error-message,
+  .success-message {
+    margin: 12px 0 0;
+    border-radius: 10px;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Resumen del pedido (desplegable)
+// ---------------------------------------------------------------------------
+.m-summary {
+  margin: 0 16px 16px;
+  border: 1px solid $m-border;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.m-summary__toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: $m-ink;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $m-pink;
+    outline-offset: -2px;
+    border-radius: 14px;
+  }
+}
+
+.m-summary__icon {
+  color: $m-pink-dark;
+}
+
+.m-summary__title {
+  flex: 1;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.m-summary__chevron {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.2s ease;
+}
+
+.m-summary__toggle[aria-expanded="true"] .m-summary__chevron {
+  transform: rotate(180deg);
+}
+
+.m-summary__panel {
+  padding: 0 16px 14px;
+  border-top: 1px solid $m-border;
+}
+
+.m-summary__items {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.m-summary__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+
+  & + & {
+    border-top: 1px solid #f3eef1;
+  }
+}
+
+.m-summary__img {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #faf7f9;
+}
+
+.m-summary__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-summary__name {
+  margin: 0;
+  overflow: hidden;
+  color: $m-ink;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.m-summary__meta {
+  margin: 2px 0 0;
+  color: $m-muted;
+  font-size: 0.8rem;
+}
+
+.m-summary__line-total {
+  color: $m-ink;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.m-summary__totals {
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid $m-border;
+}
+
+.m-summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  color: #555;
+  font-size: 0.9rem;
+
+  dt, dd {
+    margin: 0;
+  }
+
+  dd {
+    color: $m-ink;
+    font-weight: 600;
+  }
+}
+
+.m-summary__row--total {
+  margin-top: 4px;
+  color: $m-ink;
+  font-weight: 700;
+
+  dd {
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Pie fijo: total y acción del paso
+// ---------------------------------------------------------------------------
+.m-checkout-footer {
+  flex-shrink: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid $m-border;
+  background: #fff;
+  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.05);
+}
+
+.m-checkout-footer__totals {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.m-checkout-footer__label {
+  margin: 0;
+  color: $m-ink;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.m-checkout-footer__meta {
+  margin: 2px 0 0;
+  color: $m-muted;
+  font-size: 0.82rem;
+}
+
+.m-checkout-footer__amount {
+  margin: 0;
+  color: $m-ink;
+  font-size: 1.3rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.m-checkout-footer__cta {
+  width: 100%;
+  height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: $m-pink;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: $m-pink-dark;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $m-pink-dark;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    background: #ebe5e9;
+    color: #8f868b;
+    cursor: not-allowed;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sede elegida (recojo): una sola tarjeta con datos en lista
+// ---------------------------------------------------------------------------
+.checkout-unified-wrapper.is-mobile {
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 10px;
+
+    h3 {
+      margin: 0;
+    }
+  }
+
+  // Acción secundaria en texto (p. ej. «Cambiar» sede)
+  .m-link-btn {
+    padding: 6px 4px;
+    border: 0;
+    background: none;
+    color: $m-pink;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $m-pink;
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+  }
+
+  .map-location-vertical {
+    gap: 12px;
+  }
+
+  .map-section .map-container.map-link-only {
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+
+    .map-info {
+      padding: 0;
+    }
+  }
+
+  .map-location-label {
+    margin-bottom: 2px;
+    color: $m-muted;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .map-link {
+    color: $m-pink-dark;
+    font-size: 0.85rem;
+    word-break: break-all;
+  }
+
+  .office-info-section {
+    margin: 0;
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid $m-border;
+    border-radius: 0;
+    background: none;
+
+    .office-header {
+      margin-bottom: 6px;
+
+      h4 {
+        color: $m-ink;
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+    }
+
+    .office-details {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .office-item {
+      display: block;
+      margin: 0;
+      padding: 6px 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+
+      .office-label {
+        display: block;
+        margin: 0 0 2px;
+        color: $m-muted;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+
+      .office-value {
+        color: $m-ink;
+        font-size: 0.9rem;
+      }
+    }
+  }
+}

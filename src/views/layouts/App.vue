@@ -1,5 +1,5 @@
 <template>
-  <div class="app">
+  <div class="app" :class="{ 'app--immersive': immersive }">
     <div id="app">
       <transition name="fade">
         <div v-if="notification" class="notification">
@@ -1079,6 +1079,12 @@ export default {
     session: String,
     office_id: String,
     title: String,
+    // En móvil, la vista trae su propia barra superior y acciones fijas
+    // (p. ej. el checkout): se ocultan la cabecera y la barra inferior del layout.
+    immersive: {
+      type: Boolean,
+      default: false,
+    },
   },
   data() {
     return {

@@ -258,11 +258,12 @@ body, .app
 
     &:hover
       background-color: c-brand-hover
+// Barra de navegación inferior (móvil): fija, a todo el ancho y pegada al borde
 .footer-Dashboard
     position fixed
-    bottom calc(12px + env(safe-area-inset-bottom, 0px))
-    left 16px
-    right 16px
+    bottom 0
+    left 0
+    right 0
     width auto
     z-index 2100
     display flex
@@ -270,10 +271,9 @@ body, .app
     align-items center
     gap 3px
     background #ffffff
-    border-radius 999px
-    box-shadow 0 8px 24px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.05)
-    padding 8px 8px
-    border none
+    border-top 1px solid #ececec
+    box-shadow 0 -2px 10px rgba(0, 0, 0, 0.03)
+    padding 4px 8px calc(4px + env(safe-area-inset-bottom, 0px))
 
     a
       display flex
@@ -297,19 +297,18 @@ body, .app
         align-items center
         justify-content center
         gap 5px
-        padding 8px 14px 6px
+        padding 6px 14px
         min-width 58px
-        border-radius 999px
-        transition background 0.25s ease, color 0.25s ease
+        transition color 0.25s ease
 
       .footer-nav-label
         line-height 1.05
         white-space nowrap
 
+      // Activa: solo color y peso, sin pastilla de fondo
       &.router-link-active, &.active
         color c-menu-active-pink
-        .footer-nav-item-inner
-          background rgba(233, 30, 99, 0.11)
+        font-weight 700
         i, .footer-nav-icon
           color c-menu-active-pink
 
@@ -342,8 +341,20 @@ body, .app
       display none
 
 @media (max-width: 767px)
-  .app > section .content
-    padding-bottom calc(88px + env(safe-area-inset-bottom, 0px)) !important
+  .app:not(.app--immersive) > section .content
+    // Alto de la barra inferior (62px) + respiro para que el último contenido no quede pegado
+    padding-bottom calc(76px + env(safe-area-inset-bottom, 0px)) !important
+
+
+  // Vista inmersiva (prop immersive del layout): sin cromo del layout en móvil
+  .app.app--immersive
+    > header
+    > section .content > header
+    .footer-Dashboard
+      display none
+
+    > section .content > section
+      padding 0
 
 
 // Cuando hay un modal de producto abierto, resetear el transform del content

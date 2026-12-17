@@ -1,20 +1,48 @@
                                                                                                                                                                                                                                                                                                                                                                                   <template>
-  <App>
-    <!-- Título principal del checkout -->
-    <div class="checkout-main-title">
+  <App immersive>
+    <!-- Título principal del checkout (en móvil lo reemplaza la barra superior) -->
+    <div v-if="!isMobileViewport" class="checkout-main-title">
       <h1>Checkout</h1>
     </div>
     
     <!-- Contenedor padre unificado para prevenir distorsión con zoom -->
-    <div class="checkout-unified-wrapper">
-      
+    <div class="checkout-unified-wrapper" :class="{ 'is-mobile': isMobileViewport }">
+      <!-- Móvil: barra superior y pasos, fijos sobre el contenido -->
+      <div v-if="isMobileViewport" class="m-checkout-top">
+        <div class="m-checkout-bar">
+          <button
+            type="button"
+            class="m-checkout-bar__btn"
+            :aria-label="currentStep > 1 ? 'Volver al paso anterior' : 'Volver a la tienda'"
+            @click="onMobileBack"
+          >
+            <svg class="m-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+          </button>
+          <h1 class="m-checkout-bar__title">{{ currentStepInfo.title }}</h1>
+          <button type="button" class="m-checkout-bar__btn" aria-label="Salir y volver a la tienda" @click="returnToStore">
+            <svg class="m-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
 
+        <ol class="m-checkout-steps" aria-label="Progreso del checkout">
+          <li
+            v-for="(step, index) in checkoutSteps"
+            :key="step.label"
+            class="m-checkout-steps__item"
+            :class="{ 'is-active': currentStep === index + 1, 'is-done': currentStep > index + 1 }"
+            :aria-current="currentStep === index + 1 ? 'step' : null"
+          >
+            <span class="m-checkout-steps__dot">{{ index + 1 }}</span>
+            <span class="m-checkout-steps__label">{{ step.label }}</span>
+          </li>
+        </ol>
+      </div>
 
-      <div class="checkout-container">
+      <div ref="scrollArea" class="checkout-container">
         
           <div class="checkout-content">
-            <!-- Columna izquierda - Resumen del carrito (oculto en escritorio, visible en móvil) -->
-            <div class="cart-summary desktop-only">
+            <!-- Columna izquierda - Resumen del carrito (solo escritorio; en móvil lo reemplaza el resumen desplegable) -->
+            <div v-if="!isMobileViewport" class="cart-summary desktop-only">
               <!-- Título del carrito -->
               <div class="cart-title">
                 <h2>Carrito de compras</h2>
@@ -131,7 +159,7 @@
 
             <!-- Barra de progreso (visible solo en pasos 1 y 2) -->
             <div
-              v-if="currentStep !== 3"
+              v-if="currentStep !== 3 && !isMobileViewport"
               class="top-progress-bar"
               role="navigation"
               aria-label="Progreso del checkout"
@@ -166,11 +194,53 @@
             <div v-if="currentStep === 1" class="checkout-step">
               <!-- Opciones de Despacho -->
               <div class="delivery-options">
-                <div class="delivery-header">
+                <template v-if="isMobileViewport">
+                  <h2 class="m-checkout-heading">Entrega de tu pedido</h2>
+                  <p class="m-checkout-lead">Elige cómo quieres recibir tus productos.</p>
+
+                  <div class="m-choice-group" role="radiogroup" aria-label="Método de entrega">
+                    <label class="m-choice" :class="{ 'is-selected': deliveryMethod === 'pickup' }">
+                      <input
+                        class="m-choice__input"
+                        type="radio"
+                        name="m-delivery-method"
+                        value="pickup"
+                        :checked="deliveryMethod === 'pickup'"
+                        @click="onPickupChoice"
+                      />
+                      <svg class="m-icon m-choice__icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+                        <circle cx="12" cy="10" r="2.4" />
+                      </svg>
+                      <span class="m-choice__label">Recojo en sede</span>
+                      <span class="m-choice__radio" aria-hidden="true"></span>
+                    </label>
+
+                    <label class="m-choice" :class="{ 'is-selected': deliveryMethod === 'delivery' }">
+                      <input
+                        class="m-choice__input"
+                        type="radio"
+                        name="m-delivery-method"
+                        value="delivery"
+                        :checked="deliveryMethod === 'delivery'"
+                        @change="selectDeliveryMethod('delivery')"
+                      />
+                      <svg class="m-icon m-choice__icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7" />
+                        <circle cx="6.5" cy="17" r="1.8" />
+                        <circle cx="17" cy="17" r="1.8" />
+                      </svg>
+                      <span class="m-choice__label">Delivery</span>
+                      <span class="m-choice__radio" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </template>
+
+                <div v-if="!isMobileViewport" class="delivery-header">
                   <h3>Opciones de Despacho</h3>
                 </div>
-                
-                <div class="delivery-content">
+
+                <div v-if="!isMobileViewport" class="delivery-content">
                   <div class="delivery-description">
                     <p>Elije tu método de despacho preferido.</p>
                   </div>
@@ -281,7 +351,8 @@
                 </div>
                 
                 <!-- Formulario de Pickup -->
-                <div v-if="deliveryMethod === 'pickup'" class="pickup-form">
+                <!-- En móvil la sede se elige en la hoja inferior (PickupPointSheet) -->
+                <div v-if="deliveryMethod === 'pickup' && !isMobileViewport" class="pickup-form">
                   <div class="pickup-section">
                     <h4>Seleccione el PDE</h4>
                     <select v-model="selectedPickupPoint" class="pickup-select" @change="onPickupPointChange">
@@ -300,7 +371,10 @@
               <!-- Ubicación e información de la oficina -->
               <div v-if="selectedPickupPoint && deliveryMethod === 'pickup'" class="map-and-location-container">
                 <div class="section-header">
-                  <h3>Ubicación en mapa</h3>
+                  <h3>{{ isMobileViewport ? 'Tu sede de recojo' : 'Ubicación en mapa' }}</h3>
+                  <button v-if="isMobileViewport" type="button" class="m-link-btn" @click="showPickupSheet = true">
+                    Cambiar
+                  </button>
                 </div>
 
                 <div class="map-location-vertical">
@@ -348,7 +422,7 @@
               </div>
 
               <!-- Botón continuar -->
-              <div class="step-actions">
+              <div v-if="!isMobileViewport" class="step-actions">
                 <button 
                   @click="nextStep" 
                   :disabled="!canProceedToNextStep"
@@ -362,16 +436,43 @@
             <!-- Paso 2: Facturación -->
             <div v-if="currentStep === 2" class="checkout-step">
               <div class="proof-section">
-                <div class="proof-header">
+                <template v-if="isMobileViewport">
+                  <h2 class="m-checkout-heading">Comprobante de pago</h2>
+                  <p class="m-checkout-lead">Elige entre boleta y factura.</p>
+
+                  <div class="m-choice-group" role="radiogroup" aria-label="Tipo de comprobante">
+                    <label
+                      v-for="option in proofTypeOptions"
+                      :key="option.value"
+                      class="m-choice"
+                      :class="{ 'is-selected': proofData.type === option.value }"
+                    >
+                      <input
+                        v-model="proofData.type"
+                        class="m-choice__input"
+                        type="radio"
+                        name="m-proof-type"
+                        :value="option.value"
+                      />
+                      <svg class="m-icon m-choice__icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 3h9l4 4v14H6zM14.5 3v4.5H19M9 12h7M9 16h5" />
+                      </svg>
+                      <span class="m-choice__label">{{ option.label }}</span>
+                      <span class="m-choice__radio" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </template>
+
+                <div v-if="!isMobileViewport" class="proof-header">
                   <h3>Facturación</h3>
                 </div>
-                <div class="proof-description">
+                <div v-if="!isMobileViewport" class="proof-description">
                   <p>Elije entre boleta y factura.</p>
                 </div>
-                
+
                 <div class="proof-form">
-                  <!-- Selección de tipo de comprobante -->
-                  <div class="proof-type-selection">
+                  <!-- Selección de tipo de comprobante (en móvil se usa el selector de arriba) -->
+                  <div v-if="!isMobileViewport" class="proof-type-selection">
                     <div class="proof-option">
                       <input 
                         type="radio" 
@@ -442,7 +543,7 @@
               </div>
               
               <!-- Botones de navegación -->
-              <div class="step-actions">
+              <div v-if="!isMobileViewport" class="step-actions">
                 <button 
                   @click="nextStep" 
                   :disabled="!canProceedToProofStep"
@@ -458,6 +559,11 @@
 
             <!-- Paso 3: Pago -->
             <div v-if="currentStep === 3" class="checkout-step">
+              <template v-if="isMobileViewport">
+                <h2 class="m-checkout-heading">Confirma y paga</h2>
+                <p class="m-checkout-lead">Revisa tus datos y elige cómo pagar.</p>
+              </template>
+
               <div class="three-cards-container">
                 <!-- Card 1: Datos de Despacho -->
                 <div class="delivery-data-card">
@@ -732,7 +838,7 @@
                 </div>
 
                     <!-- Botones finales -->
-                    <div class="step-actions">
+                    <div v-if="!isMobileViewport" class="step-actions">
                       <button @click="previousStep" class="back-btn">
                         << Volver
                       </button>
@@ -751,9 +857,92 @@
               </div>
             </div>
           </div>
+
+          <!-- Móvil: resumen del pedido desplegable -->
+          <section v-if="isMobileViewport" class="m-summary">
+            <button
+              type="button"
+              class="m-summary__toggle"
+              :aria-expanded="String(showMobileSummary)"
+              aria-controls="m-summary-panel"
+              @click="showMobileSummary = !showMobileSummary"
+            >
+              <svg class="m-icon m-summary__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3" />
+              </svg>
+              <span class="m-summary__title">Resumen del pedido</span>
+              <svg class="m-icon m-summary__chevron" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <div v-show="showMobileSummary" id="m-summary-panel" class="m-summary__panel">
+              <ul class="m-summary__items">
+                <li v-for="item in cartItems" :key="item.id" class="m-summary__item">
+                  <img class="m-summary__img" :src="item.img" :alt="item.name" />
+                  <div class="m-summary__info">
+                    <p class="m-summary__name">{{ item.name }}</p>
+                    <p class="m-summary__meta">{{ item.total }} × S/ {{ getProductPrice(item).toFixed(2) }}</p>
+                  </div>
+                  <span class="m-summary__line-total">S/ {{ (getProductPrice(item) * item.total).toFixed(2) }}</span>
+                </li>
+              </ul>
+
+              <dl class="m-summary__totals">
+                <div class="m-summary__row">
+                  <dt>Productos</dt>
+                  <dd>S/ {{ cartTotal.toFixed(2) }}</dd>
+                </div>
+                <div v-if="hasDeliveryFee" class="m-summary__row">
+                  <dt>Delivery</dt>
+                  <dd>S/ {{ deliveryZoneInfo.price.toFixed(2) }}</dd>
+                </div>
+                <div class="m-summary__row">
+                  <dt>Puntos</dt>
+                  <dd>{{ formatPoints(cartPoints) }} pts</dd>
+                </div>
+                <div class="m-summary__row m-summary__row--total">
+                  <dt>Total</dt>
+                  <dd>S/ {{ finalTotal.toFixed(2) }}</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
         </div>
       </div>
-      
+
+      <!-- Móvil: total y acción del paso, siempre visibles -->
+      <div v-if="isMobileViewport" class="m-checkout-footer">
+        <div class="m-checkout-footer__totals">
+          <div>
+            <p class="m-checkout-footer__label">{{ hasDeliveryFee ? 'Total a pagar' : 'Subtotal de productos' }}</p>
+            <p class="m-checkout-footer__meta">
+              {{ cartItemsTotal }} {{ cartItemsTotal === 1 ? 'producto' : 'productos' }} · {{ formatPoints(cartPoints) }} pts
+            </p>
+          </div>
+          <p class="m-checkout-footer__amount">S/ {{ finalTotal.toFixed(2) }}</p>
+        </div>
+        <button
+          type="button"
+          class="m-checkout-footer__cta"
+          :disabled="!mobilePrimaryAction.enabled"
+          @click="mobilePrimaryAction.run()"
+        >
+          <template v-if="sending"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Procesando...</template>
+          <template v-else>{{ mobilePrimaryAction.label }}</template>
+        </button>
+      </div>
+
+      <!-- Móvil: hoja inferior para elegir la sede de recojo -->
+      <pickup-point-sheet
+        v-if="isMobileViewport"
+        :open="showPickupSheet"
+        :offices="offices"
+        :selected-id="selectedPickupPoint"
+        @select="onPickupSheetSelect"
+        @close="showPickupSheet = false"
+      />
+
       <!-- Modal de confirmación -->
       <div v-if="showConfirmation" class="confirmation-modal">
         <div class="modal-content">
@@ -784,15 +973,35 @@ import api from "@/api";
 import lib from "@/lib";
 import axios from "axios";
 import { mapState } from 'vuex';
+import mobileViewport from "@/mixins/mobileViewport";
+import PickupPointSheet from "@/components/checkout/PickupPointSheet";
+
+// Pasos del checkout: etiqueta del indicador y título de la barra móvil
+const CHECKOUT_STEPS = Object.freeze([
+  { label: "Despacho", title: "Datos de despacho" },
+  { label: "Facturación", title: "Facturación" },
+  { label: "Pago", title: "Pago" },
+]);
+
+const PROOF_TYPE_OPTIONS = Object.freeze([
+  { value: "boleta", label: "Boleta" },
+  { value: "factura", label: "Factura" },
+]);
 
 export default {
   name: 'Checkout',
+  mixins: [mobileViewport],
   components: {
-    App
+    App,
+    PickupPointSheet,
   },
   data() {
     return {
       currentStep: 1,
+      checkoutSteps: CHECKOUT_STEPS,
+      proofTypeOptions: PROOF_TYPE_OPTIONS,
+      showMobileSummary: false,
+      showPickupSheet: false,
       deliveryMethod: 'pickup',
       selectedPickupPoint: '',
       pay_method: "",
@@ -992,6 +1201,30 @@ export default {
       return false;
     },
     
+    currentStepInfo() {
+      return this.checkoutSteps[this.currentStep - 1] || this.checkoutSteps[0];
+    },
+
+    // Hay costo de delivery sumado al total (solo Lima con zona elegida)
+    hasDeliveryFee() {
+      return Boolean(this.deliveryZoneInfo && this.deliveryData.department === 'lima');
+    },
+
+    // Acción del botón del pie fijo en móvil: la misma que el botón del paso en escritorio
+    mobilePrimaryAction() {
+      if (this.currentStep === 3) {
+        return {
+          label: "Confirmar y pagar",
+          enabled: this.canProcessOrder && !this.sending,
+          run: this.processOrder,
+        };
+      }
+      const enabled = this.currentStep === 2
+        ? this.canProceedToNextStep && this.canProceedToProofStep
+        : this.canProceedToNextStep;
+      return { label: "Continuar", enabled: Boolean(enabled), run: this.nextStep };
+    },
+
     canProcessOrder() {
       if (this.cartItems.length === 0) return false;
       if (!this.needsExternalPayment) return true;
@@ -1406,6 +1639,32 @@ export default {
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
+      // En móvil el contenido hace scroll dentro de su propio contenedor
+      if (this.$refs.scrollArea) this.$refs.scrollArea.scrollTop = 0;
+    },
+
+    // Móvil: tocar «Recojo en sede» (aunque ya esté marcado) abre la lista de sedes
+    onPickupChoice() {
+      this.selectDeliveryMethod('pickup');
+      this.showPickupSheet = true;
+    },
+
+    onPickupSheetSelect(officeId) {
+      this.selectedPickupPoint = officeId;
+      this.onPickupPointChange();
+      this.showPickupSheet = false;
+    },
+
+    onMobileBack() {
+      if (this.currentStep > 1) {
+        this.previousStep();
+      } else {
+        this.returnToStore();
+      }
+    },
+
+    formatPoints(value) {
+      return Number(value || 0).toLocaleString("es-PE", { maximumFractionDigits: 2 });
     },
     
     nextStep() {
@@ -2068,4 +2327,5 @@ export default {
 
 <style lang="stylus" scoped>
 @import '../../assets/style/views/app/Checkout.styl'
+@import '../../assets/style/views/app/CheckoutMobile.styl'
 </style>
