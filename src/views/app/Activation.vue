@@ -545,6 +545,7 @@ import dragScroll from "@/directives/dragScroll";
 import ProductCard from "@/components/store/ProductCard";
 import MobileCart from "@/components/store/MobileCart";
 import mobileViewport from "@/mixins/mobileViewport";
+import { OPEN_CART_QUERY } from "@/constants/storeRoutes";
 
 export default {
   mixins: [mobileViewport],
@@ -858,7 +859,10 @@ export default {
         this.$nextTick(() => this.setupStickyMobileCart());
       }
     },
-    $route() {
+    $route(to, from) {
+      // Solo al cambiar de página: un cambio de query (p. ej. abrir el carrito
+      // desde el checkout) no debe cerrar los modales
+      if (to.path === from.path) return;
       // Limpiar la clase modal-open cuando cambie la ruta
       document.body.classList.remove('modal-open');
       this.showCartDetailModal = false;
@@ -953,6 +957,14 @@ export default {
     // Asegurar que el scroll esté habilitado al montar el componente
     document.body.classList.remove('modal-open');
     this.cleanupOrphanCartModal();
+
+    // Llegada desde «Editar en Mi carrito» (checkout): abrir el carrito y limpiar la URL
+    if (this.$route.query[OPEN_CART_QUERY]) {
+      const query = { ...this.$route.query };
+      delete query[OPEN_CART_QUERY];
+      this.$router.replace({ query });
+      this.openCartDetailModal();
+    }
     
     this.$nextTick(() => {
       if (window.innerWidth >= 1024) {

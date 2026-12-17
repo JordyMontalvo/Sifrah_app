@@ -877,35 +877,29 @@
             </button>
 
             <div v-show="showMobileSummary" id="m-summary-panel" class="m-summary__panel">
+              <!-- Los totales están siempre visibles en el pie fijo -->
               <ul class="m-summary__items">
                 <li v-for="item in cartItems" :key="item.id" class="m-summary__item">
                   <img class="m-summary__img" :src="item.img" :alt="item.name" />
                   <div class="m-summary__info">
                     <p class="m-summary__name">{{ item.name }}</p>
-                    <p class="m-summary__meta">{{ item.total }} × S/ {{ getProductPrice(item).toFixed(2) }}</p>
+                    <p class="m-summary__price">
+                      S/ {{ getProductPrice(item).toFixed(2) }}
+                      <span class="m-summary__points">{{ formatPoints(item.points) }} pts</span>
+                    </p>
+                    <p class="m-summary__qty">Cantidad: {{ item.total }}</p>
                   </div>
-                  <span class="m-summary__line-total">S/ {{ (getProductPrice(item) * item.total).toFixed(2) }}</span>
                 </li>
               </ul>
 
-              <dl class="m-summary__totals">
-                <div class="m-summary__row">
-                  <dt>Productos</dt>
-                  <dd>S/ {{ cartTotal.toFixed(2) }}</dd>
-                </div>
-                <div v-if="hasDeliveryFee" class="m-summary__row">
-                  <dt>Delivery</dt>
-                  <dd>S/ {{ deliveryZoneInfo.price.toFixed(2) }}</dd>
-                </div>
-                <div class="m-summary__row">
-                  <dt>Puntos</dt>
-                  <dd>{{ formatPoints(cartPoints) }} pts</dd>
-                </div>
-                <div class="m-summary__row m-summary__row--total">
-                  <dt>Total</dt>
-                  <dd>S/ {{ finalTotal.toFixed(2) }}</dd>
-                </div>
-              </dl>
+              <button type="button" class="m-summary__edit" @click="editCart">
+                <svg class="m-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2.5 3h2.2l2.4 11.2a1.8 1.8 0 0 0 1.8 1.4h8.6a1.8 1.8 0 0 0 1.7-1.3L21 7H5.6" />
+                  <circle cx="9.5" cy="20" r="1.4" />
+                  <circle cx="17" cy="20" r="1.4" />
+                </svg>
+                Editar en Mi carrito
+              </button>
             </div>
           </section>
         </div>
@@ -975,6 +969,7 @@ import axios from "axios";
 import { mapState } from 'vuex';
 import mobileViewport from "@/mixins/mobileViewport";
 import PickupPointSheet from "@/components/checkout/PickupPointSheet";
+import { STORE_PATH, OPEN_CART_QUERY } from "@/constants/storeRoutes";
 
 // Pasos del checkout: etiqueta del indicador y título de la barra móvil
 const CHECKOUT_STEPS = Object.freeze([
@@ -1653,6 +1648,15 @@ export default {
       this.selectedPickupPoint = officeId;
       this.onPickupPointChange();
       this.showPickupSheet = false;
+    },
+
+    // Vuelve a la tienda con «Mi carrito» abierto para cambiar cantidades
+    editCart() {
+      if (this.$store.state.isAffiliationCheckout) {
+        this.returnToStore();
+        return;
+      }
+      this.$router.push({ path: STORE_PATH, query: { [OPEN_CART_QUERY]: "1" } });
     },
 
     onMobileBack() {

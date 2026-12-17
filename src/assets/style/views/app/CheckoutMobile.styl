@@ -479,38 +479,41 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
 }
 
 .m-summary__panel {
-  padding: 0 16px 14px;
+  padding: 14px 14px 16px;
   border-top: 1px solid $m-border;
 }
 
 .m-summary__items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin: 0;
-  padding: 4px 0;
+  padding: 0;
   list-style: none;
 }
 
 .m-summary__item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-
-  & + & {
-    border-top: 1px solid #f3eef1;
-  }
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid $m-border;
+  border-radius: 14px;
+  background: #fff;
 }
 
 .m-summary__img {
-  width: 44px;
-  height: 44px;
+  width: 64px;
+  height: 64px;
   flex-shrink: 0;
   object-fit: contain;
-  border-radius: 8px;
-  background: #faf7f9;
 }
 
 .m-summary__info {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -518,57 +521,60 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
   margin: 0;
   overflow: hidden;
   color: $m-ink;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.m-summary__meta {
-  margin: 2px 0 0;
-  color: $m-muted;
-  font-size: 0.8rem;
-}
-
-.m-summary__line-total {
-  color: $m-ink;
-  font-size: 0.9rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.m-summary__totals {
-  margin: 4px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid $m-border;
-}
-
-.m-summary__row {
+.m-summary__price {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
-  color: #555;
-  font-size: 0.9rem;
-
-  dt, dd {
-    margin: 0;
-  }
-
-  dd {
-    color: $m-ink;
-    font-weight: 600;
-  }
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: $m-ink;
+  font-size: 1rem;
+  font-weight: 800;
 }
 
-.m-summary__row--total {
-  margin-top: 4px;
-  color: $m-ink;
+.m-summary__points {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fce4ec;
+  color: $m-pink-dark;
+  font-size: 0.75rem;
   font-weight: 700;
+}
 
-  dd {
-    font-size: 1.05rem;
-    font-weight: 800;
+.m-summary__qty {
+  margin: 0;
+  color: $m-muted;
+  font-size: 0.85rem;
+}
+
+.m-summary__edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: $m-pink-dark;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  .m-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $m-pink;
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 }
 
