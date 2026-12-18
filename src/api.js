@@ -418,6 +418,9 @@ class SavingsBonus {
   POST(session, data) {
     return axios.post(`/app/savings-bonus?session=${session}`, data);
   }
+  redemptions(session) {
+    return axios.get(`/app/savings-redemptions?session=${session}`);
+  }
 }
 
 class RankProgress {
