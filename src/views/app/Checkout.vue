@@ -615,119 +615,55 @@
             <div v-if="currentStep === 3" class="checkout-step">
               <!-- Móvil: forma de pago en tarjetas. Mismas opciones y la misma lógica que en escritorio -->
               <template v-if="isMobileViewport">
-                <h2 class="m-checkout-heading">¿Cómo quieres pagar?</h2>
-                <p class="m-checkout-lead">Puedes usar tu saldo y completar con otro medio.</p>
+                <h2 class="m-checkout-heading m-pay__heading">¿Cómo quieres pagar?</h2>
 
                 <div class="m-pay">
-                  <!-- Saldo: se combina con los demás medios (casilla), con el mismo círculo que las demás opciones -->
-                  <label class="m-choice m-pay__option" :class="{ 'is-selected': check }">
+                  <!-- Saldo: se combina con los demás medios (casilla). El restante se indica abajo -->
+                  <label class="m-pay-card" :class="{ 'is-selected': check }">
                     <input v-model="check" class="m-choice__input" type="checkbox" />
-                    <svg class="m-icon m-choice__icon" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2 2 0 0 0 2 2h14v-11H6.5A2.5 2.5 0 0 1 4 7.5zM16.5 13.5h.01" />
-                    </svg>
-                    <span class="m-choice__label">
-                      Usar mi saldo disponible
-                      <span class="m-pay__meta">Disponible: S/ {{ balance.toFixed(2) }}</span>
+                    <span class="m-pay-card__icon" aria-hidden="true">
+                      <svg class="m-icon" viewBox="0 0 24 24">
+                        <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2 2 0 0 0 2 2h14v-11H6.5A2.5 2.5 0 0 1 4 7.5z" /><circle cx="16.5" cy="13.5" r="1" />
+                      </svg>
                     </span>
-                    <span class="m-choice__radio" aria-hidden="true"></span>
+                    <span class="m-pay-card__text">
+                      <span class="m-pay-card__title">Usar mi saldo disponible</span>
+                      <span class="m-pay-card__meta">
+                        <span class="m-nowrap">Disponible <strong>S/ {{ balance.toFixed(2) }}</strong></span>
+                        · <span class="m-nowrap">No disponible <strong>S/ {{ (_balance || 0).toFixed(2) }}</strong></span>
+                      </span>
+                    </span>
+                    <svg class="m-pay-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                   </label>
-                  <div v-if="check" class="m-pay__panel">
-                    <pickup-details :details="balanceDetails" />
-                  </div>
 
                   <template v-if="needsExternalPayment">
                     <p v-if="check" class="m-pay__hint">
                       Completa <strong>S/ {{ remaining.toFixed(2) }}</strong> con otro medio de pago:
                     </p>
 
-                    <!-- Tocar la opción elegida la desmarca (togglePaymentMethod, igual que en escritorio) -->
-                    <div class="m-pay__group" role="radiogroup" aria-label="Medio de pago">
-                      <label class="m-choice m-pay__option" :class="{ 'is-selected': pay_method === 'bank' }">
-                        <input
-                          class="m-choice__input"
-                          type="radio"
-                          name="m-pay-method"
-                          value="bank"
-                          :checked="pay_method === 'bank'"
-                          @click="togglePaymentMethod('bank')"
-                        />
-                        <svg class="m-icon m-choice__icon" viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M3 9.5L12 4l9 5.5M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18" />
-                        </svg>
-                        <span class="m-choice__label">
-                          Pago con comprobante
-                          <span class="m-pay__meta">Transferencia o depósito</span>
+                    <!-- Comprobante: abre su hoja. Tarjeta: tocarla de nuevo la desmarca (togglePaymentMethod, igual que en escritorio) -->
+                    <div class="m-pay__group" role="group" aria-label="Medio de pago">
+                      <!-- Abre la hoja del pago con comprobante (canal, cuenta y comprobantes) -->
+                      <button
+                        type="button"
+                        class="m-pay-card"
+                        :class="{ 'is-selected': pay_method === 'bank' }"
+                        aria-haspopup="dialog"
+                        @click="openVoucherSheet"
+                      >
+                        <span class="m-pay-card__icon" aria-hidden="true">
+                          <svg class="m-icon" viewBox="0 0 24 24">
+                            <path d="M3 9.5L12 4l9 5.5M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18" />
+                          </svg>
                         </span>
-                        <span class="m-choice__radio" aria-hidden="true"></span>
-                      </label>
+                        <span class="m-pay-card__text">
+                          <span class="m-pay-card__title">Pago con comprobante</span>
+                          <span class="m-pay-card__meta">{{ pay_method === 'bank' ? voucherSheetStatus : bankMethodsHeadline }}</span>
+                        </span>
+                        <svg class="m-pay-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                      </button>
 
-                      <div v-if="pay_method === 'bank'" class="m-pay__panel">
-                        <p class="m-pay__panel-title">¿A qué cuenta vas a pagar?</p>
-                        <p v-if="loadingPaymentMethods" class="m-pay__note">Cargando cuentas…</p>
-                        <p v-else-if="paymentMethods.length === 0" class="m-pay__note">No hay cuentas disponibles.</p>
-                        <div v-else class="m-pay__banks">
-                          <button
-                            v-for="method in paymentMethods"
-                            :key="method.id"
-                            type="button"
-                            class="m-pay__bank"
-                            :class="{ 'is-selected': selectedBank === method.id }"
-                            :aria-pressed="String(selectedBank === method.id)"
-                            @click="selectBankOption(method.id)"
-                          >
-                            {{ method.name }}
-                          </button>
-                        </div>
-
-                        <pickup-details v-if="selectedBank" class="m-pay__account" :details="bankDetails" />
-
-                        <div class="m-pay__field">
-                          <label for="m-voucher-number">Número de operación</label>
-                          <input
-                            id="m-voucher-number"
-                            v-model="voucherNumber"
-                            type="text"
-                            inputmode="numeric"
-                            placeholder="Ej. 12345678"
-                            @input="onlyNumbers($event, 'voucherNumber')"
-                            required
-                          />
-                        </div>
-
-                        <div class="m-pay__field">
-                          <span class="m-pay__label">Foto del comprobante</span>
-                          <input id="voucher-file" class="m-choice__input" type="file" accept="image/*" @change="onVoucherFileChange" />
-                          <label for="voucher-file" class="m-pay__upload">
-                            {{ voucherPreview ? 'Cambiar foto' : 'Subir foto del comprobante' }}
-                          </label>
-                          <img v-if="voucherPreview" :src="voucherPreview" class="m-pay__preview" alt="Comprobante de pago" />
-                        </div>
-
-                        <!-- Segundo comprobante (opcional): al subirlo se pide su número de operación -->
-                        <div v-if="voucherPreview2" class="m-pay__field">
-                          <label for="m-voucher-number-2">Número de operación (comprobante 2)</label>
-                          <input
-                            id="m-voucher-number-2"
-                            v-model="voucherNumber2"
-                            type="text"
-                            inputmode="numeric"
-                            placeholder="Número del segundo comprobante"
-                            @input="onlyNumbers($event, 'voucherNumber2')"
-                            required
-                          />
-                        </div>
-
-                        <div class="m-pay__field">
-                          <span class="m-pay__label">Segundo comprobante (opcional)</span>
-                          <input id="voucher-file-2" class="m-choice__input" type="file" accept="image/*" @change="onVoucherFileChange2" />
-                          <label for="voucher-file-2" class="m-pay__upload m-pay__upload--secondary">
-                            {{ voucherPreview2 ? 'Cambiar foto' : 'Agregar otro comprobante' }}
-                          </label>
-                          <img v-if="voucherPreview2" :src="voucherPreview2" class="m-pay__preview" alt="Segundo comprobante de pago" />
-                        </div>
-                      </div>
-
-                      <label class="m-choice m-pay__option" :class="{ 'is-selected': pay_method === 'credit-card' }">
+                      <label class="m-pay-card" :class="{ 'is-selected': pay_method === 'credit-card' }">
                         <input
                           class="m-choice__input"
                           type="radio"
@@ -736,14 +672,16 @@
                           :checked="pay_method === 'credit-card'"
                           @click="togglePaymentMethod('credit-card')"
                         />
-                        <svg class="m-icon m-choice__icon" viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M3 6.5h18v11H3zM3 10h18M6.5 14.5h4" />
-                        </svg>
-                        <span class="m-choice__label">
-                          Tarjeta de crédito o débito
-                          <span class="m-pay__meta">Pago seguro con Izipay</span>
+                        <span class="m-pay-card__icon" aria-hidden="true">
+                          <svg class="m-icon" viewBox="0 0 24 24">
+                            <path d="M3 6.5h18v11H3zM3 10h18M6.5 14.5h4" />
+                          </svg>
                         </span>
-                        <span class="m-choice__radio" aria-hidden="true"></span>
+                        <span class="m-pay-card__text">
+                          <span class="m-pay-card__title">Tarjeta de crédito o débito</span>
+                          <span class="m-pay-card__meta">Paga con Izipay</span>
+                        </span>
+                        <svg class="m-pay-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                       </label>
 
                       <div v-if="pay_method === 'credit-card'" class="m-pay__panel m-pay__izipay">
@@ -1094,7 +1032,7 @@
               :subtitle="currentStep === 3 ? summaryHeadline : ''"
             >
               <template #icon>
-                <svg class="m-icon" viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H7M9.5 19.5h.01M17 19.5h.01" /></svg>
+                <svg class="m-icon" viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H7" /><circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" /></svg>
               </template>
 
               <ul class="m-summary__items">
@@ -1129,7 +1067,7 @@
         <div class="m-checkout-footer__totals">
           <div>
             <p class="m-checkout-footer__label">{{ currentStep === 3 || hasDeliveryFee ? 'Total a pagar' : 'Subtotal de productos' }}</p>
-            <p class="m-checkout-footer__meta">
+            <p v-if="currentStep !== 3" class="m-checkout-footer__meta">
               {{ cartItemsTotal }} {{ cartItemsTotal === 1 ? 'producto' : 'productos' }} · {{ formatPoints(cartPoints) }} pts
             </p>
           </div>
@@ -1154,6 +1092,30 @@
         :selected-id="selectedPickupPoint"
         @select="onPickupSheetSelect"
         @close="showPickupSheet = false"
+      />
+
+      <!-- Móvil: hoja del pago con comprobante (mismos datos y envío que en escritorio) -->
+      <voucher-payment-sheet
+        v-if="isMobileViewport"
+        :open="showVoucherSheet && currentStep === 3 && pay_method === 'bank'"
+        :methods="paymentMethods"
+        :selected-id="selectedBank"
+        :loading="loadingPaymentMethods"
+        :amount="remaining"
+        :voucher-number="voucherNumber"
+        :voucher-preview="voucherPreview"
+        :voucher-number2="voucherNumber2"
+        :voucher-preview2="voucherPreview2"
+        :can-submit="canProcessOrder"
+        :sending="sending"
+        :error="activationError"
+        @select="selectBankOption"
+        @number-input="onlyNumbers"
+        @file-change="onVoucherFileChange"
+        @file-change-2="onVoucherFileChange2"
+        @remove-second="removeSecondVoucher"
+        @submit="processOrder"
+        @close="showVoucherSheet = false"
       />
 
       <!-- Modal de confirmación -->
@@ -1190,6 +1152,7 @@ import mobileViewport from "@/mixins/mobileViewport";
 import PickupPointSheet from "@/components/checkout/PickupPointSheet";
 import MobileAccordion from "@/components/checkout/MobileAccordion";
 import PickupDetails from "@/components/checkout/PickupDetails";
+import VoucherPaymentSheet from "@/components/checkout/VoucherPaymentSheet";
 import { STORE_PATH, OPEN_CART_QUERY } from "@/constants/storeRoutes";
 import { toTitleCase, formatPhone } from "@/utils/displayFormat";
 
@@ -1219,6 +1182,7 @@ export default {
     PickupPointSheet,
     MobileAccordion,
     PickupDetails,
+    VoucherPaymentSheet,
   },
   data() {
     return {
@@ -1226,6 +1190,7 @@ export default {
       checkoutSteps: CHECKOUT_STEPS,
       proofTypeOptions: PROOF_TYPE_OPTIONS,
       showPickupSheet: false,
+      showVoucherSheet: false,
       deliveryMethod: 'pickup',
       selectedPickupPoint: '',
       pay_method: "",
@@ -1530,26 +1495,23 @@ export default {
       return `${count} ${count === 1 ? "producto" : "productos"} · ${this.formatPoints(this.cartPoints)} pts`;
     },
 
-    // Paso 3 (móvil): detalle del saldo (mismos montos que la casilla de escritorio)
-    balanceDetails() {
-      const details = [
-        { label: "Saldo disponible", value: `S/ ${(this.balance || 0).toFixed(2)}` },
-        { label: "Saldo no disponible", value: `S/ ${(this._balance || 0).toFixed(2)}` },
-      ];
-      if (this.remaining > 0) details.push({ label: "Restante a pagar", value: `S/ ${this.remaining.toFixed(2)}`, strong: true });
-      return details;
+    // Paso 3 (móvil): medios del pago con comprobante, p. ej. «Efectivo, BCP, Interbank o Yape»
+    bankMethodsHeadline() {
+      const names = this.paymentMethods.map((method) => toTitleCase(method.name)).filter(Boolean);
+      if (names.length === 0) return "Transferencia o depósito";
+      if (names.length === 1) return names[0];
+      return `${names.slice(0, -1).join(", ")} o ${names[names.length - 1]}`;
     },
 
-    // Paso 3 (móvil): cuenta a la que se transfiere
-    bankDetails() {
-      const bank = this.getBankInfo(this.selectedBank);
-      return [
-        { label: "Banco", value: bank.name },
-        { label: "Cuenta", value: bank.account, strong: true },
-        { label: "CCI", value: bank.cci },
-        { label: "Titular", value: bank.holder },
-        { label: "Tipo", value: bank.type },
-      ].filter((detail) => detail.value);
+    // Paso 3 (móvil): estado del pago con comprobante, bajo su tarjeta (p. ej. «BCP · Comprobante adjunto»)
+    voucherSheetStatus() {
+      const channel = this.selectedBank ? toTitleCase(this.getBankDisplayName(this.selectedBank)) : "";
+      let status = "Falta el número de operación";
+      if (!this.voucherFile) status = "Falta adjuntar el comprobante";
+      else if (this.voucherNumber && !(this.voucherFile2 && !this.voucherNumber2)) {
+        status = this.voucherFile2 ? "2 comprobantes adjuntos" : "Comprobante adjunto";
+      }
+      return channel ? `${channel} · ${status}` : status;
     },
 
     currentStepInfo() {
@@ -1790,6 +1752,19 @@ export default {
       return false; // Prevenir redirección POST estándar
     },
     
+    // Móvil: elige «Pago con comprobante» (si no lo estaba) y abre su hoja con el primer canal listo
+    openVoucherSheet() {
+      if (this.pay_method !== 'bank') this.togglePaymentMethod('bank');
+      if (!this.selectedBank && this.paymentMethods.length) this.selectBankOption(this.paymentMethods[0].id);
+      this.showVoucherSheet = true;
+    },
+
+    removeSecondVoucher() {
+      this.voucherFile2 = null;
+      this.voucherPreview2 = null;
+      this.voucherNumber2 = '';
+    },
+
     selectBankOption(bank) {
       this.selectedBank = bank;
       this.showBankOptions = false; // Cerrar el desplegable al seleccionar
@@ -2566,6 +2541,10 @@ export default {
   },
   
   watch: {
+    // Orden enviada: la hoja del comprobante se cierra para dejar ver la confirmación
+    showConfirmation(isShown) {
+      if (isShown) this.showVoucherSheet = false;
+    },
     activationError: {
       handler(msg) {
         if (!msg) return

@@ -4,7 +4,7 @@
 const LOWERCASE_WORDS = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "en"]);
 
 // Siglas que se mantienen en mayúscula
-const ACRONYMS = new Set(["pde", "sac", "eirl", "srl"]);
+const ACRONYMS = new Set(["pde", "sac", "eirl", "srl", "bcp", "bbva", "bn", "cci"]);
 
 /** «SAN JUAN DE LURIGANCHO» → «San Juan de Lurigancho». */
 export function toTitleCase(text) {

@@ -203,10 +203,10 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
 .m-checkout-heading {
   margin: 0 0 4px;
   color: $m-ink;
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-size: 1.45rem;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.2px;
 }
 
 .m-checkout-lead {
@@ -424,31 +424,113 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
 // ---------------------------------------------------------------------------
 // Paso 3: forma de pago
 // ---------------------------------------------------------------------------
+.m-pay__heading {
+  margin-bottom: 14px;
+}
+
 .m-pay {
   display: grid;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 22px;
 }
 
 .m-pay__group {
   display: grid;
-  gap: 10px;
-}
-
-// Opción a todo el ancho, con una línea de detalle bajo el nombre
-.m-pay__option {
   gap: 12px;
-  min-height: 62px;
-  padding: 10px 14px;
-  font-size: 0.95rem;
 }
 
-.m-pay__meta {
-  display: block;
-  margin-top: 2px;
+// Medio de pago: tarjeta blanca con ícono, nombre, detalle y chevron.
+// El input (casilla o radio) queda oculto pero accesible; la tarjeta es el control visual
+.m-pay-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 14px 12px 12px;
+  font: inherit;
+  text-align: left;
+  border: 1px solid $m-border;
+  border-radius: 14px;
+  background: #fff;
+  color: $m-ink;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &.is-selected {
+    border-color: $m-pink;
+    box-shadow: 0 0 0 1px $m-pink;
+  }
+
+  &:has(.m-choice__input:focus-visible),
+  &:focus-visible {
+    outline: 2px solid $m-pink;
+    outline-offset: 2px;
+  }
+}
+
+.m-pay-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #f8e6ee;
+  color: $m-pink-dark;
+}
+
+.m-pay-card__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.m-pay-card__title {
+  font-size: 0.97rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.m-pay-card__meta {
   color: $m-muted;
   font-size: 0.8rem;
-  font-weight: 500;
+  line-height: 1.3;
+
+  strong {
+    color: #4a4a4a;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+// Apunta a la derecha; al elegir la opción gira hacia abajo (se abre su detalle)
+.m-pay-card__chevron {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: $m-pink-dark;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease;
+}
+
+// El comprobante abre una hoja, así que su chevron no gira
+.m-pay-card.is-selected:not([aria-haspopup]) .m-pay-card__chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-pay-card__chevron {
+    transition: none;
+  }
 }
 
 // Contenido de la opción elegida
@@ -457,13 +539,6 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
   border: 1px solid $m-border;
   border-radius: 12px;
   background: #fff;
-}
-
-.m-pay__panel-title {
-  margin: 0 0 10px;
-  color: $m-ink;
-  font-size: 0.9rem;
-  font-weight: 700;
 }
 
 .m-pay__hint,
@@ -484,95 +559,6 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
   background: #eef8f1;
   color: #1e6b3a;
   font-weight: 600;
-}
-
-.m-pay__banks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.m-pay__bank {
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid $m-border;
-  border-radius: 10px;
-  background: #fff;
-  color: $m-ink;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-
-  &.is-selected {
-    border-color: $m-pink;
-    background: $m-pink-soft;
-    color: $m-pink-dark;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $m-pink;
-    outline-offset: 2px;
-  }
-}
-
-.m-pay__account {
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: 10px;
-  background: $m-page;
-}
-
-.m-pay__field {
-  margin-top: 14px;
-
-  > label:not(.m-pay__upload),
-  .m-pay__label {
-    display: block;
-    margin-bottom: 6px;
-    color: $m-ink;
-    font-size: 0.88rem;
-    font-weight: 700;
-  }
-}
-
-// Botón para subir la foto: el input de archivo queda oculto pero accesible
-.m-pay__upload {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 46px;
-  padding: 10px 14px;
-  border: 1.5px dashed $m-pink-border;
-  border-radius: 10px;
-  background: $m-pink-soft;
-  color: $m-pink-dark;
-  font-size: 0.9rem;
-  font-weight: 700;
-  text-align: center;
-  cursor: pointer;
-}
-
-.m-pay__upload--secondary {
-  border-color: $m-border;
-  background: #fff;
-  color: $m-muted;
-}
-
-.m-pay__field:has(.m-choice__input:focus-visible) .m-pay__upload {
-  outline: 2px solid $m-pink;
-  outline-offset: 2px;
-}
-
-.m-pay__preview {
-  display: block;
-  max-width: 100%;
-  max-height: 220px;
-  margin-top: 10px;
-  border-radius: 10px;
-  object-fit: contain;
 }
 
 .m-pay__izipay {
@@ -839,4 +825,9 @@ $m-font = "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue
     outline-offset: 2px;
     border-radius: 6px;
   }
+}
+
+// Mantiene juntas una etiqueta y su monto (p. ej. «No disponible S/ 183.00»)
+.m-nowrap {
+  white-space: nowrap;
 }

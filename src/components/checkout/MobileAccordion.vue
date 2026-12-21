@@ -90,8 +90,8 @@ export default {
 }
 
 .m-accordion__title {
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.97rem;
+  font-weight: 600;
 }
 
 .m-accordion__subtitle {
