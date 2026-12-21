@@ -269,7 +269,7 @@
             <i class="fas fa-user-plus"></i> Afiliación
           </router-link>
           <router-link to="/activations" @click.native="closeAllMenus" v-if="affiliated">
-            <i class="fas fa-history"></i> Historial
+            <i class="fas fa-receipt"></i> Mis compras
           </router-link>
         </div>
 
@@ -690,11 +690,12 @@
             </router-link>
             <router-link to="/activations" v-if="affiliated" @click.native="handleNavigationClickAndClose" class="mobile-submenu-item">
               <svg class="mobile-menu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3.2 12a8.8 8.8 0 1 0 2.7-6.3"/>
-                <path d="M3.2 5.2v4h4"/>
-                <path d="M12 8.5v4.2l3 1.7"/>
+                <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/>
+                <path d="M9 8.5h6"/>
+                <path d="M9 12h6"/>
+                <path d="M9 15.5h3"/>
               </svg>
-              <span>Historial</span>
+              <span>Mis compras</span>
             </router-link>
             </div>
           </div>

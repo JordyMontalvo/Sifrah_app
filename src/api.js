@@ -289,6 +289,15 @@ class Activations {
   GET(session) {
     return axios.get(`/app/activations?session=${session}`);
   }
+  // Mis compras: único cambio de sede de recojo de un pedido
+  changeOffice(session, { id, type, officeId }) {
+    return axios.post(`/app/activations?session=${session}`, {
+      action: "change_office",
+      id,
+      type,
+      office_id: officeId,
+    });
+  }
 }
 
 class Collect {

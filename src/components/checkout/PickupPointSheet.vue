@@ -267,6 +267,32 @@ export default {
   transform: translateY(100%);
 }
 
+/* En pantallas grandes (p. ej. Mis compras en web) la lista se muestra como diálogo centrado */
+@media (min-width: 768px) {
+  .pickup-sheet {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .pickup-sheet__panel {
+    width: 100%;
+    max-width: 480px;
+    max-height: 80vh;
+    padding-bottom: 20px;
+    border-radius: 16px;
+  }
+
+  .pickup-sheet__handle {
+    display: none;
+  }
+
+  .pickup-sheet-enter .pickup-sheet__panel,
+  .pickup-sheet-leave-to .pickup-sheet__panel {
+    transform: translateY(16px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pickup-sheet-enter-active,
   .pickup-sheet-leave-active,
