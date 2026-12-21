@@ -1,6 +1,14 @@
 <template>
+  <!-- Contenedor fijo: la página siempre lo encuentra en su lugar -->
+  <div class="pickup-sheet-host">
   <transition name="pickup-sheet">
-    <div v-if="open" class="pickup-sheet" @keydown.esc="$emit('close')">
+    <div
+      v-if="open"
+      ref="sheet"
+      class="pickup-sheet"
+      :class="{ 'is-on-top': appendToBody }"
+      @keydown.esc="$emit('close')"
+    >
       <div class="pickup-sheet__backdrop" aria-hidden="true" @click="$emit('close')"></div>
 
       <div
@@ -50,6 +58,7 @@
       </div>
     </div>
   </transition>
+  </div>
 </template>
 
 <script>
@@ -66,10 +75,23 @@ export default {
     open: { type: Boolean, default: false },
     offices: { type: Array, default: () => [] },
     selectedId: { type: [String, Number], default: "" },
+    // Al abrirse, la hoja se lleva a <body> para quedar por encima de la barra
+    // inferior y de cualquier contenedor de la página que la recorte
+    appendToBody: { type: Boolean, default: false },
+  },
+  beforeDestroy() {
+    const sheet = this.$refs.sheet;
+    if (this.appendToBody && sheet && sheet.parentNode === document.body) document.body.removeChild(sheet);
   },
   watch: {
     open(isOpen) {
       if (isOpen) {
+        // Solo se mueve la hoja abierta; al cerrarse, Vue la quita de donde esté
+        if (this.appendToBody) {
+          this.$nextTick(() => {
+            if (this.$refs.sheet && this.$refs.sheet.parentNode !== document.body) document.body.appendChild(this.$refs.sheet);
+          });
+        }
         // El foco entra al diálogo para que Esc y los lectores de pantalla funcionen,
         // y al cerrar vuelve al control que lo abrió
         this.returnFocusTo = document.activeElement;
@@ -89,6 +111,14 @@ export default {
 </script>
 
 <style scoped>
+.pickup-sheet-host {
+  display: contents;
+}
+
+.pickup-sheet.is-on-top {
+  z-index: 3000;
+}
+
 .pickup-sheet {
   position: fixed;
   inset: 0;

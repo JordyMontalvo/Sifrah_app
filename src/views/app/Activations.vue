@@ -331,7 +331,7 @@
 
       <!-- Lista de sedes para el cambio de sede -->
       <pickup-point-sheet
-        class="mc-sheet"
+        append-to-body
         :open="officePicker.open"
         :offices="officePickerOptions"
         :selected-id="officePicker.selectedId"
